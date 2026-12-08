@@ -1,9 +1,13 @@
 import os
+import base64
 from io import BytesIO
 from datetime import datetime
 from email.message import EmailMessage
 
 from flask import current_app
+
+from google.oauth2.credentials import Credentials
+from googleapiclient.discovery import build
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
