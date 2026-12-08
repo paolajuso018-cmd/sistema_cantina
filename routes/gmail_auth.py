@@ -1,5 +1,6 @@
 import hmac
 import html
+import secrets
 
 from flask import (
     Blueprint,
@@ -96,13 +97,18 @@ def autorizar_gmail():
 
         flow = crear_flujo()
 
+        # Generar clave temporal PKCE
+        flow.code_verifier = secrets.token_urlsafe(64)
+
         url_autorizacion, state = flow.authorization_url(
             access_type="offline",
             include_granted_scopes="true",
             prompt="consent"
         )
 
+        # Guardar los datos necesarios para el callback
         session["gmail_oauth_state"] = state
+        session["gmail_code_verifier"] = flow.code_verifier
 
         return redirect(url_autorizacion)
 
@@ -136,7 +142,20 @@ def callback_gmail():
 
     try:
 
+        # Recuperar la clave temporal PKCE
+        code_verifier = session.pop("gmail_code_verifier", None)
+
+        if not code_verifier:
+            return (
+                "No se encontró la clave de seguridad PKCE. "
+                "Inicia nuevamente la autorización.",
+                400
+            )
+
         flow = crear_flujo()
+
+        # Restaurar la clave original del primer flujo
+        flow.code_verifier = code_verifier
 
         codigo = request.args.get("code")
 
