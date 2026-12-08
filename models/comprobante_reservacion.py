@@ -1,5 +1,4 @@
 import os
-import smtplib
 from io import BytesIO
 from datetime import datetime
 from email.message import EmailMessage
@@ -376,69 +375,139 @@ def generar_pdf_reservacion(datos):
     return archivo.getvalue()
 
 
+
 # ==========================================
-# ENVIAR PDF POR CORREO
+# ENVIAR PDF POR CORREO MEDIANTE GMAIL API
 # ==========================================
 
 def enviar_correo_reservacion(destinatario, nombre, pdf_bytes):
 
-    servidor = current_app.config.get("MAIL_SERVER")
-    puerto = current_app.config.get("MAIL_PORT")
-    usuario = current_app.config.get("MAIL_USERNAME")
-    contrasena = current_app.config.get("MAIL_PASSWORD")
+    try:
+        # --------------------------------------
+        # OBTENER CONFIGURACIÓN DE GMAIL
+        # --------------------------------------
 
-    # Aceptar cualquiera de los dos nombres de configuración.
-    remitente = (
-        current_app.config.get("MAIL_FROM")
-        or current_app.config.get("MAIL_DEFAULT_SENDER")
-        or usuario
-    )
+        client_id = current_app.config.get("GMAIL_CLIENT_ID")
+        client_secret = current_app.config.get("GMAIL_CLIENT_SECRET")
+        refresh_token = current_app.config.get("GMAIL_REFRESH_TOKEN")
 
-    # Validar configuración.
-    if not all([servidor, puerto, usuario, contrasena, remitente]):
-        raise ValueError(
-            "Faltan variables de configuración del correo."
+        remitente = (
+            current_app.config.get("GMAIL_SENDER")
+            or current_app.config.get("MAIL_DEFAULT_SENDER")
+            or current_app.config.get("MAIL_USERNAME")
         )
 
-    puerto = int(puerto)
+        if not all([
+            client_id,
+            client_secret,
+            refresh_token,
+            remitente
+        ]):
+            raise ValueError(
+                "Faltan variables de configuración de Gmail API."
+            )
 
-    if not destinatario:
-        raise ValueError("El destinatario no tiene un correo válido.")
+        if not destinatario:
+            raise ValueError(
+                "El destinatario no tiene un correo válido."
+            )
 
-    mensaje = EmailMessage()
+        # --------------------------------------
+        # AUTENTICAR CON GOOGLE
+        # --------------------------------------
 
-    mensaje["Subject"] = "Confirmación de tu reserva | La Cantina"
-    mensaje["From"] = remitente
-    mensaje["To"] = destinatario
+        credenciales = Credentials(
+            token=None,
+            refresh_token=refresh_token,
+            token_uri="https://oauth2.googleapis.com/token",
+            client_id=client_id,
+            client_secret=client_secret,
+            scopes=[
+                "https://www.googleapis.com/auth/gmail.send"
+            ]
+        )
 
-    mensaje.set_content(
-        f"Hola, {nombre}.\n\n"
-        "Tu reservación en La Cantina ha sido confirmada.\n"
-        "Adjuntamos tu comprobante en formato PDF.\n\n"
-        "¡Gracias por reservar con nosotros!"
-    )
+        print("CONECTANDO CON GMAIL API...")
 
-    mensaje.add_attachment(
-        pdf_bytes,
-        maintype="application",
-        subtype="pdf",
-        filename="Comprobante_Reservacion_La_Cantina.pdf"
-    )
+        servicio = build(
+            "gmail",
+            "v1",
+            credentials=credenciales,
+            cache_discovery=False
+        )
 
-    print("CONECTANDO CON SERVIDOR DE CORREO...")
+        # --------------------------------------
+        # CREAR MENSAJE
+        # --------------------------------------
 
-    with smtplib.SMTP(servidor, puerto, timeout=30) as smtp:
+        mensaje = EmailMessage()
 
-        smtp.ehlo()
-        smtp.starttls()
-        smtp.ehlo()
+        mensaje["Subject"] = (
+            "Confirmación de tu reserva | La Cantina"
+        )
 
-        print("INICIANDO SESIÓN DE CORREO...")
+        mensaje["From"] = remitente
+        mensaje["To"] = destinatario
 
-        smtp.login(usuario, contrasena)
+        mensaje.set_content(
+            f"Hola, {nombre}.\n\n"
+            "Tu reservación en La Cantina ha sido confirmada.\n"
+            "Adjuntamos tu comprobante en formato PDF.\n\n"
+            "¡Gracias por reservar con nosotros!\n\n"
+            "La Cantina - Tradición y buen ambiente."
+        )
 
-        smtp.send_message(mensaje)
+        # --------------------------------------
+        # ADJUNTAR COMPROBANTE PDF
+        # --------------------------------------
 
-    print("CORREO ENVIADO CORRECTAMENTE A:", destinatario)
+        mensaje.add_attachment(
+            pdf_bytes,
+            maintype="application",
+            subtype="pdf",
+            filename="Comprobante_Reservacion_La_Cantina.pdf"
+        )
 
-    return True
+        # --------------------------------------
+        # CODIFICAR MENSAJE PARA GMAIL API
+        # --------------------------------------
+
+        mensaje_codificado = base64.urlsafe_b64encode(
+            mensaje.as_bytes()
+        ).decode("utf-8")
+
+        cuerpo = {
+            "raw": mensaje_codificado
+        }
+
+        # --------------------------------------
+        # ENVIAR CORREO
+        # --------------------------------------
+
+        print("ENVIANDO COMPROBANTE PDF...")
+
+        resultado = servicio.users().messages().send(
+            userId="me",
+            body=cuerpo
+        ).execute()
+
+        print(
+            "CORREO ENVIADO CORRECTAMENTE A:",
+            destinatario
+        )
+
+        print(
+            "ID DEL MENSAJE:",
+            resultado.get("id")
+        )
+
+        return True
+
+    except Exception:
+        current_app.logger.exception(
+            "ERROR AL ENVIAR EL COMPROBANTE MEDIANTE GMAIL API"
+        )
+
+        # Evita que un error de correo interrumpa
+        # el registro de la reservación.
+        return False
