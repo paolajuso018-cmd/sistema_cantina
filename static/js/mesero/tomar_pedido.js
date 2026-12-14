@@ -850,9 +850,16 @@ document.addEventListener("DOMContentLoaded", () => {
     // CAMBIAR CANTIDADES O ELIMINAR
     // ==========================================
 
+        
     async function actualizarCantidad(idProducto, cantidad) {
 
         if (!ventaActual || procesando) return;
+
+        const detalle = detallePedido.find(
+            item => Number(item.id_producto) === Number(idProducto)
+        );
+
+        if (!detalle) return;
 
         procesando = true;
 
@@ -862,7 +869,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 `${API}/actualizar-producto`,
                 {
                     id_venta: ventaActual.id_venta,
-                    id_producto: idProducto,
+                    id_detalle_venta: detalle.id_detalle_venta,
                     cantidad: cantidad
                 }
             );
@@ -885,6 +892,7 @@ document.addEventListener("DOMContentLoaded", () => {
             procesando = false;
         }
     }
+
 
     // ==========================================
     // GUARDAR NOMBRE DEL CLIENTE
@@ -997,6 +1005,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Guardar el folio para mostrar la confirmación.
             const folioEnviado = ventaActual.folio;
+
+            // Registrar el envio en la base de datos
+            const resultado = await enviarJSON(
+                `${API}/enviar-pedido`,
+                {
+                    id_venta: ventaActual.id_venta
+                }
+            );
 
             // Cerrar la ventana emergente.
             cerrarModalForzado();
