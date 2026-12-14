@@ -1,4 +1,3 @@
-
 from flask import (
     Blueprint,
     render_template,
@@ -126,6 +125,8 @@ def api_mesas():
                 ON v.id_mesa = m.id_mesa
                 AND v.estado = 'Abierta'
 
+            WHERE m.estado = 'Activa'
+
             ORDER BY
                 CASE
                     WHEN m.tipo = 'Barra' THEN 2
@@ -241,7 +242,7 @@ def api_productos():
 
 
 # ==========================================================
-# ABRIR PEDIDO PARA UNA MESA O LUGAR DE BARRA
+# ABRIR O RECUPERAR PEDIDO
 # ==========================================================
 
 @mesero_bp.route("/api/abrir-pedido", methods=["POST"])
@@ -251,14 +252,9 @@ def abrir_pedido():
     datos = request.get_json(silent=True) or {}
 
     try:
-
         id_mesa = int(datos.get("id_mesa"))
-
     except (TypeError, ValueError):
-
-        return respuesta_error(
-            "Selecciona una mesa válida."
-        )
+        return respuesta_error("Selecciona una mesa válida.")
 
     conexion = None
 
@@ -267,65 +263,47 @@ def abrir_pedido():
         conexion = obtener_conexion_segura()
         cursor = conexion.cursor(dictionary=True)
 
-        # Verificar que la mesa exista y esté activa.
-
         cursor.execute("""
-            SELECT
-                id_mesa,
-                nombre_mesa,
-                tipo
-
+            SELECT id_mesa, nombre_mesa, tipo
             FROM mesas
-
             WHERE id_mesa = %s
               AND estado = 'Activa'
-
             FOR UPDATE
         """, (id_mesa,))
 
         mesa = cursor.fetchone()
 
         if not mesa:
-
             conexion.rollback()
-
             return respuesta_error(
                 "La mesa no existe o está inactiva.",
                 404
             )
 
         tipo_cuenta = (
-            "Barra"
-            if mesa["tipo"] == "Barra"
-            else "Mesa"
+            "Barra" if mesa["tipo"] == "Barra" else "Mesa"
         )
 
-        # Comprobar que no exista otra cuenta abierta.
-
+        # Recuperar una cuenta abierta si ya existe.
         cursor.execute("""
-            SELECT 
+            SELECT
                 id_venta,
                 folio,
                 nombre_cliente,
                 tipo_cuenta
-
             FROM ventas
-
             WHERE id_mesa = %s
               AND estado = 'Abierta'
-
+            ORDER BY id_venta DESC
             LIMIT 1
-
             FOR UPDATE
         """, (id_mesa,))
 
         cuenta = cursor.fetchone()
 
-        # si ya existe, reutilizala
-
         if cuenta:
+
             conexion.commit()
-            cursor.close()
 
             return jsonify({
                 "ok": True,
@@ -357,7 +335,6 @@ def abrir_pedido():
                 metodo_pago,
                 estado
             )
-
             VALUES (
                 %s, %s, %s, NULL, %s,
                 0.00, 0.00, NULL, 'Abierta'
@@ -372,7 +349,6 @@ def abrir_pedido():
         id_venta = cursor.lastrowid
 
         conexion.commit()
-        cursor.close()
 
         return jsonify({
             "ok": True,
@@ -380,7 +356,8 @@ def abrir_pedido():
             "id_venta": id_venta,
             "folio": folio,
             "nombre_mesa": mesa["nombre_mesa"],
-            "tipo_cuenta": tipo_cuenta
+            "tipo_cuenta": tipo_cuenta,
+            "cuenta_existente": False
         })
 
     except Exception as error:
@@ -412,7 +389,6 @@ def agregar_producto():
     datos = request.get_json(silent=True) or {}
 
     try:
-
         id_venta = int(datos.get("id_venta"))
         id_producto = int(datos.get("id_producto"))
         cantidad = int(datos.get("cantidad", 1))
@@ -423,7 +399,6 @@ def agregar_producto():
             )
 
     except (TypeError, ValueError):
-
         return respuesta_error(
             "Los datos del producto no son válidos."
         )
@@ -435,40 +410,29 @@ def agregar_producto():
         conexion = obtener_conexion_segura()
         cursor = conexion.cursor(dictionary=True)
 
-        # Verificar que el pedido esté abierto.
-
         cursor.execute("""
             SELECT id_venta
-
             FROM ventas
-
             WHERE id_venta = %s
               AND estado = 'Abierta'
-
             FOR UPDATE
         """, (id_venta,))
 
         venta = cursor.fetchone()
 
         if not venta:
-
             conexion.rollback()
-
             return respuesta_error(
                 "El pedido no existe o ya fue cerrado.",
                 404
             )
-
-        # Consultar precio y costo directamente de MySQL.
 
         cursor.execute("""
             SELECT
                 id_producto,
                 precio_venta,
                 costo_preparacion
-
             FROM productos
-
             WHERE id_producto = %s
               AND estado = 'Activo'
         """, (id_producto,))
@@ -476,9 +440,7 @@ def agregar_producto():
         producto = cursor.fetchone()
 
         if not producto:
-
             conexion.rollback()
-
             return respuesta_error(
                 "El producto no existe o está inactivo.",
                 404
@@ -487,25 +449,14 @@ def agregar_producto():
         precio = Decimal(str(producto["precio_venta"]))
         costo = Decimal(str(producto["costo_preparacion"] or 0))
 
-        # Revisar si el producto ya está en el pedido.
-
         cursor.execute("""
-            SELECT
-                id_detalle_venta,
-                cantidad
-
+            SELECT id_detalle_venta, cantidad
             FROM detalle_ventas
-
             WHERE id_venta = %s
               AND id_producto = %s
-
             LIMIT 1
-
             FOR UPDATE
-        """, (
-            id_venta,
-            id_producto
-        ))
+        """, (id_venta, id_producto))
 
         detalle = cursor.fetchone()
 
@@ -516,12 +467,10 @@ def agregar_producto():
 
             cursor.execute("""
                 UPDATE detalle_ventas
-
                 SET cantidad = %s,
                     precio_unitario = %s,
                     costo_unitario = %s,
                     subtotal = %s
-
                 WHERE id_detalle_venta = %s
             """, (
                 nueva_cantidad,
@@ -544,7 +493,6 @@ def agregar_producto():
                     costo_unitario,
                     subtotal
                 )
-
                 VALUES (%s, %s, %s, %s, %s, %s)
             """, (
                 id_venta,
@@ -555,36 +503,23 @@ def agregar_producto():
                 subtotal
             ))
 
-        # Recalcular el total de la venta.
-
         cursor.execute("""
             SELECT COALESCE(SUM(subtotal), 0) AS total
-
             FROM detalle_ventas
-
             WHERE id_venta = %s
         """, (id_venta,))
 
-        resultado = cursor.fetchone()
-
-        total = Decimal(str(resultado["total"]))
+        total = Decimal(str(cursor.fetchone()["total"]))
 
         cursor.execute("""
             UPDATE ventas
-
             SET subtotal = %s,
                 total = %s
-
             WHERE id_venta = %s
               AND estado = 'Abierta'
-        """, (
-            total,
-            total,
-            id_venta
-        ))
+        """, (total, total, id_venta))
 
         conexion.commit()
-        cursor.close()
 
         return jsonify({
             "ok": True,
@@ -611,7 +546,7 @@ def agregar_producto():
 
 
 # ==========================================================
-# CONSULTAR DETALLE DE UN PEDIDO
+# CONSULTAR DETALLE DEL PEDIDO
 # ==========================================================
 
 @mesero_bp.route("/api/pedido/<int:id_venta>")
@@ -621,6 +556,7 @@ def consultar_pedido(id_venta):
     conexion = None
 
     try:
+
         conexion = obtener_conexion_segura()
         cursor = conexion.cursor(dictionary=True)
 
@@ -634,7 +570,8 @@ def consultar_pedido(id_venta):
                 v.estado,
                 m.nombre_mesa
             FROM ventas v
-            LEFT JOIN mesas m ON m.id_mesa = v.id_mesa
+            LEFT JOIN mesas m
+                ON m.id_mesa = v.id_mesa
             WHERE v.id_venta = %s
               AND v.estado = 'Abierta'
         """, (id_venta,))
@@ -647,24 +584,57 @@ def consultar_pedido(id_venta):
                 404
             )
 
+        # Consultar solamente las cantidades que aún no se envían.
         cursor.execute("""
             SELECT
                 dv.id_detalle_venta,
                 dv.id_producto,
                 p.nombre,
-                dv.cantidad,
+
+                (
+                    dv.cantidad - COALESCE((
+                        SELECT SUM(dep.cantidad)
+                        FROM detalle_envios_pedido dep
+                        INNER JOIN envios_pedido ep
+                            ON ep.id_envio = dep.id_envio
+                        WHERE dep.id_detalle_venta =
+                              dv.id_detalle_venta
+                          AND ep.estado <> 'Cancelado'
+                    ), 0)
+                ) AS cantidad,
+
                 dv.precio_unitario,
-                dv.subtotal
+
+                (
+                    dv.precio_unitario * (
+                        dv.cantidad - COALESCE((
+                            SELECT SUM(dep.cantidad)
+                            FROM detalle_envios_pedido dep
+                            INNER JOIN envios_pedido ep
+                                ON ep.id_envio = dep.id_envio
+                            WHERE dep.id_detalle_venta =
+                                  dv.id_detalle_venta
+                              AND ep.estado <> 'Cancelado'
+                        ), 0)
+                    )
+                ) AS subtotal
+
             FROM detalle_ventas dv
+
             INNER JOIN productos p
                 ON p.id_producto = dv.id_producto
+
             WHERE dv.id_venta = %s
+
+            HAVING cantidad > 0
+
             ORDER BY p.nombre
         """, (id_venta,))
 
         detalles = cursor.fetchall()
 
         for detalle in detalles:
+            detalle["cantidad"] = int(detalle["cantidad"])
             detalle["precio_unitario"] = float(
                 detalle["precio_unitario"]
             )
@@ -680,22 +650,27 @@ def consultar_pedido(id_venta):
         })
 
     except Exception as error:
+
         print("ERROR CONSULTAR PEDIDO:", repr(error))
+
         return respuesta_error(
             "No fue posible consultar el pedido.",
             500
         )
 
     finally:
+
         if conexion:
             conexion.close()
 
-
 # ==========================================================
-# ACTUALIZAR CANTIDAD O ELIMINAR PRODUCTO
+# ACTUALIZAR CANTIDAD DE PRODUCTO
 # ==========================================================
 
-@mesero_bp.route("/api/actualizar-producto", methods=["POST"])
+@mesero_bp.route(
+    "/api/actualizar-producto",
+    methods=["POST"]
+)
 @requiere_mesero
 def actualizar_producto():
 
@@ -703,7 +678,7 @@ def actualizar_producto():
 
     try:
         id_venta = int(datos.get("id_venta"))
-        id_producto = int(datos.get("id_producto"))
+        id_detalle = int(datos.get("id_detalle_venta"))
         cantidad = int(datos.get("cantidad"))
 
         if cantidad < 0:
@@ -719,6 +694,7 @@ def actualizar_producto():
     conexion = None
 
     try:
+
         conexion = obtener_conexion_segura()
         cursor = conexion.cursor(dictionary=True)
 
@@ -733,37 +709,77 @@ def actualizar_producto():
         venta = cursor.fetchone()
 
         if not venta:
+            conexion.rollback()
             return respuesta_error(
-                "El pedido no existe o ya fue cerrado.",
+                "La cuenta no existe o ya fue cerrada.",
                 404
             )
 
         cursor.execute("""
-            SELECT id_detalle_venta, precio_unitario,
-                   costo_unitario
+            SELECT
+                id_detalle_venta,
+                cantidad
             FROM detalle_ventas
-            WHERE id_venta = %s
-              AND id_producto = %s
+            WHERE id_detalle_venta = %s
+              AND id_venta = %s
             FOR UPDATE
-        """, (id_venta, id_producto))
+        """, (id_detalle, id_venta))
 
         detalle = cursor.fetchone()
 
         if not detalle:
+            conexion.rollback()
             return respuesta_error(
-                "El producto no pertenece a este pedido.",
+                "El producto no pertenece a esta cuenta.",
                 404
             )
 
+        # Consultar cuántas unidades ya fueron enviadas.
+        cursor.execute("""
+            SELECT COALESCE(SUM(dep.cantidad), 0) AS enviadas
+
+            FROM detalle_envios_pedido dep
+
+            INNER JOIN envios_pedido ep
+                ON ep.id_envio = dep.id_envio
+
+            WHERE dep.id_detalle_venta = %s
+              AND ep.estado <> 'Cancelado'
+        """, (id_detalle,))
+
+        enviadas = int(cursor.fetchone()["enviadas"])
+
+        if cantidad < enviadas:
+            conexion.rollback()
+
+            return respuesta_error(
+                "No puedes reducir la cantidad por debajo "
+                "de las unidades que ya fueron enviadas."
+            )
+
         if cantidad == 0:
+
             cursor.execute("""
                 DELETE FROM detalle_ventas
                 WHERE id_detalle_venta = %s
-            """, (detalle["id_detalle_venta"],))
+                  AND id_venta = %s
+            """, (id_detalle, id_venta))
 
         else:
+
+            cursor.execute("""
+                SELECT
+                    precio_unitario,
+                    costo_unitario
+                FROM detalle_ventas
+                WHERE id_detalle_venta = %s
+            """, (id_detalle,))
+
+            precios = cursor.fetchone()
+
             subtotal = (
-                Decimal(str(detalle["precio_unitario"])) * cantidad
+                Decimal(str(precios["precio_unitario"]))
+                * cantidad
             )
 
             cursor.execute("""
@@ -771,38 +787,40 @@ def actualizar_producto():
                 SET cantidad = %s,
                     subtotal = %s
                 WHERE id_detalle_venta = %s
+                  AND id_venta = %s
             """, (
                 cantidad,
                 subtotal,
-                detalle["id_detalle_venta"]
+                id_detalle,
+                id_venta
             ))
 
+        # Recalcular el total de la cuenta.
         cursor.execute("""
             SELECT COALESCE(SUM(subtotal), 0) AS total
             FROM detalle_ventas
             WHERE id_venta = %s
         """, (id_venta,))
 
-        resultado = cursor.fetchone()
-        total = Decimal(str(resultado["total"]))
+        total = Decimal(str(cursor.fetchone()["total"]))
 
         cursor.execute("""
             UPDATE ventas
             SET subtotal = %s,
                 total = %s
             WHERE id_venta = %s
-              AND estado = 'Abierta'
         """, (total, total, id_venta))
 
         conexion.commit()
 
         return jsonify({
             "ok": True,
-            "mensaje": "Pedido actualizado correctamente.",
+            "mensaje": "Producto actualizado correctamente.",
             "total": float(total)
         })
 
     except Exception as error:
+
         if conexion:
             conexion.rollback()
 
@@ -814,6 +832,7 @@ def actualizar_producto():
         )
 
     finally:
+
         if conexion:
             conexion.close()
 
@@ -822,7 +841,10 @@ def actualizar_producto():
 # ACTUALIZAR NOMBRE DEL CLIENTE
 # ==========================================================
 
-@mesero_bp.route("/api/cliente", methods=["POST"])
+@mesero_bp.route(
+    "/api/cliente",
+    methods=["POST"]
+)
 @requiere_mesero
 def actualizar_cliente():
 
@@ -830,23 +852,19 @@ def actualizar_cliente():
 
     try:
         id_venta = int(datos.get("id_venta"))
-        nombre_cliente = str(
-            datos.get("nombre_cliente") or ""
-        ).strip()
-
-        if len(nombre_cliente) > 100:
-            return respuesta_error(
-                "El nombre no puede superar los 100 caracteres."
-            )
-
     except (TypeError, ValueError):
         return respuesta_error(
-            "Los datos enviados no son válidos."
+            "La cuenta no es válida."
         )
+
+    nombre_cliente = (
+        datos.get("nombre_cliente") or ""
+    ).strip()
 
     conexion = None
 
     try:
+
         conexion = obtener_conexion_segura()
         cursor = conexion.cursor()
 
@@ -856,16 +874,26 @@ def actualizar_cliente():
             WHERE id_venta = %s
               AND estado = 'Abierta'
         """, (
-            nombre_cliente or None,
+            nombre_cliente if nombre_cliente else None,
             id_venta
         ))
 
         if cursor.rowcount == 0:
-            conexion.rollback()
-            return respuesta_error(
-                "No se encontró una cuenta abierta para actualizar.",
-                404
-            )
+
+            cursor.execute("""
+                SELECT id_venta
+                FROM ventas
+                WHERE id_venta = %s
+                  AND estado = 'Abierta'
+            """, (id_venta,))
+
+            if not cursor.fetchone():
+                conexion.rollback()
+
+                return respuesta_error(
+                    "La cuenta no existe o ya fue cerrada.",
+                    404
+                )
 
         conexion.commit()
 
@@ -875,16 +903,187 @@ def actualizar_cliente():
         })
 
     except Exception as error:
+
         if conexion:
             conexion.rollback()
 
         print("ERROR ACTUALIZAR CLIENTE:", repr(error))
 
         return respuesta_error(
-            "No fue posible guardar el nombre del cliente.",
+            "No fue posible actualizar el cliente.",
             500
         )
 
     finally:
+
+        if conexion:
+            conexion.close()
+
+
+# ==========================================================
+# ENVIAR PEDIDO AL BARTENDER
+# ==========================================================
+
+@mesero_bp.route(
+    "/api/enviar-pedido",
+    methods=["POST"]
+)
+@requiere_mesero
+def enviar_pedido():
+
+    datos = request.get_json(silent=True) or {}
+
+    try:
+        id_venta = int(datos.get("id_venta"))
+    except (TypeError, ValueError):
+        return respuesta_error(
+            "La cuenta no es válida."
+        )
+
+    conexion = None
+
+    try:
+
+        conexion = obtener_conexion_segura()
+        cursor = conexion.cursor(dictionary=True)
+
+        # Verificar que la cuenta siga abierta.
+        cursor.execute("""
+            SELECT id_venta, folio
+            FROM ventas
+            WHERE id_venta = %s
+              AND estado = 'Abierta'
+            FOR UPDATE
+        """, (id_venta,))
+
+        venta = cursor.fetchone()
+
+        if not venta:
+            conexion.rollback()
+
+            return respuesta_error(
+                "La cuenta no existe o ya fue cerrada.",
+                404
+            )
+
+        # Obtener productos que todavía tienen unidades
+        # pendientes de enviar.
+        cursor.execute("""
+            SELECT
+                dv.id_detalle_venta,
+                dv.cantidad,
+
+                COALESCE((
+                    SELECT SUM(dep.cantidad)
+
+                    FROM detalle_envios_pedido dep
+
+                    INNER JOIN envios_pedido ep
+                        ON ep.id_envio = dep.id_envio
+
+                    WHERE dep.id_detalle_venta =
+                          dv.id_detalle_venta
+
+                      AND ep.estado <> 'Cancelado'
+
+                ), 0) AS cantidad_enviada
+
+            FROM detalle_ventas dv
+
+            WHERE dv.id_venta = %s
+
+            FOR UPDATE
+        """, (id_venta,))
+
+        detalles = cursor.fetchall()
+
+        productos_pendientes = []
+
+        for detalle in detalles:
+
+            cantidad_actual = int(detalle["cantidad"])
+            cantidad_enviada = int(
+                detalle["cantidad_enviada"]
+            )
+
+            pendiente = (
+                cantidad_actual - cantidad_enviada
+            )
+
+            if pendiente > 0:
+
+                productos_pendientes.append({
+                    "id_detalle_venta":
+                        detalle["id_detalle_venta"],
+
+                    "cantidad": pendiente
+                })
+
+        if not productos_pendientes:
+
+            conexion.rollback()
+
+            return respuesta_error(
+                "No hay productos nuevos para enviar."
+            )
+
+        # Crear el registro del envío.
+        cursor.execute("""
+            INSERT INTO envios_pedido (
+                id_venta,
+                id_usuario,
+                estado
+            )
+            VALUES (%s, %s, 'Pendiente')
+        """, (
+            id_venta,
+            session["id_usuario"]
+        ))
+
+        id_envio = cursor.lastrowid
+
+        # Registrar únicamente las cantidades nuevas.
+        for producto in productos_pendientes:
+
+            cursor.execute("""
+                INSERT INTO detalle_envios_pedido (
+                    id_envio,
+                    id_detalle_venta,
+                    cantidad,
+                    estado
+                )
+                VALUES (%s, %s, %s, 'Pendiente')
+            """, (
+                id_envio,
+                producto["id_detalle_venta"],
+                producto["cantidad"]
+            ))
+
+        conexion.commit()
+
+        return jsonify({
+            "ok": True,
+            "mensaje": "Pedido enviado correctamente al Bartender.",
+            "id_envio": id_envio,
+            "folio": venta["folio"],
+            "productos_enviados": len(
+                productos_pendientes
+            )
+        })
+
+    except Exception as error:
+
+        if conexion:
+            conexion.rollback()
+
+        print("ERROR ENVIAR PEDIDO:", repr(error))
+
+        return respuesta_error(
+            "No fue posible enviar el pedido.",
+            500
+        )
+
+    finally:
+
         if conexion:
             conexion.close()

@@ -991,24 +991,39 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
 
         try {
-
+            
             // Guardar el nombre del cliente.
             await guardarCliente();
 
-            // Verificar que el pedido continúe guardado.
-            await cargarDetallePedido();
+            // Guardar el folio para mostrar la confirmación.
+            const folioEnviado = ventaActual.folio;
 
-            // Cerrar la ventana.
+            // Cerrar la ventana emergente.
             cerrarModalForzado();
 
+            // Actualizar las mesas.
+            await cargarMesas();
+
+            // Limpiar únicamente la pantalla del Mesero.
+            // Los productos permanecen guardados en MySQL.
+            ventaActual = null;
+            detallePedido = [];
+
+            elementos.cliente.value = "";
+
+            // Mantener seleccionada la ubicación.
+            elementos.ubicacion.textContent =
+                ubicacionSeleccionada.nombre_mesa;
+
+            // Dejar el pedido actual vacío.
+            renderizarPedido();
+
             notificar(
-                `Pedido ${ventaActual.folio || ""} registrado correctamente. ` +
-                "La cuenta permanece abierta y está disponible para el Cajero.",
+                `Pedido ${folioEnviado || ""} enviado correctamente. ` +
+                "La cuenta permanece abierta para el Cajero.",
                 "exito"
             );
 
-            // Actualizar el estado de las mesas.
-            await cargarMesas();
 
         } catch (error) {
 

@@ -47,16 +47,11 @@ MENUS_ROLES = {
     ],
 
     "Cajero": [
-        {"nombre": "Inicio", "icono": "bi-house-door", "url": "#"},
         {"nombre": "Ventas", "icono": "bi-receipt", "url": "/ventas/"}
     ],
 
     "Mesero": [
-        {"nombre": "Inicio", "icono": "bi-house-door", "url": "#"},
-        {"nombre": "Mesas", "icono": "bi-grid-3x3", "url": "#"},
-        {"nombre": "Menú", "icono": "bi-book", "url": "#"},
-        {"nombre": "Tomar pedido", "icono": "bi-pencil-square", "url": "/mesero/"},
-        {"nombre": "Mis pedidos", "icono": "bi-receipt", "url": "#"}
+        {"nombre": "Tomar pedido", "icono": "bi-pencil-square", "url": "/mesero/"}
     ],
 
     "Bartender": [
@@ -65,7 +60,6 @@ MENUS_ROLES = {
     ],
 
     "Recepcionista": [
-        {"nombre": "Inicio", "icono": "bi-house-door", "url": "#"},
         {"nombre": "Reservaciones", "icono": "bi-calendar-check", "url": "/admin/reservaciones"}
     ]
 
