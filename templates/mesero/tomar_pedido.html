@@ -1,13 +1,13 @@
 
 {% extends "admin/base_admin.html" %}
 
-{% block title %}Tomar pedido | La Cantina{% endblock %}
+{% block titulo %}Tomar pedido | La Cantina{% endblock %}
 
-{% block extra_css %}
+{% block estilos %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/mesero/tomar_pedido.css') }}">
 {% endblock %}
 
-{% block content %}
+{% block contenido %}
 
 <div class="mesero-container">
 
@@ -182,6 +182,6 @@
 
 {% endblock %}
 
-{% block extra_js %}
+{% block scripts %}
 <script src="{{ url_for('static', filename='js/mesero/tomar_pedido.js') }}"></script>
 {% endblock %}
