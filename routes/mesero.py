@@ -432,10 +432,12 @@ def agregar_producto():
             FROM ventas
 
             WHERE id_venta = %s
+              AND id_usuario = %s
               AND estado = 'Abierta'
 
             FOR UPDATE
-        """, (id_venta,))
+        """, (id_venta,
+              session["id_usuario"]))
 
         venta = cursor.fetchone()
 

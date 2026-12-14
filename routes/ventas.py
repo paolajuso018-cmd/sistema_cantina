@@ -313,7 +313,6 @@ def api_cuentas():
                         SELECT 1
                         FROM ventas v
                         WHERE v.id_mesa = m.id_mesa
-                        AND v.tipo_cuenta = 'Mesa'
                         AND v.estado = 'Abierta'
                     )
                     THEN 'Ocupada'
@@ -1281,12 +1280,9 @@ def ticket(id_venta):
                 ON m.id_mesa = v.id_mesa
 
             WHERE v.id_venta = %s
-              AND v.id_usuario = %s
               AND v.estado = 'Completada'
         """, (
-            id_venta,
-            session["id_usuario"]
-        ))
+            id_venta))
 
         venta = cursor.fetchone()
 

@@ -1,93 +1,92 @@
 
-/* =========================================
+/* =====================================================
    LA CANTINA - MODULO MESERO
-   Archivo: tomar_pedido.js
-========================================= */
+   Pedidos compartidos con el modulo Cajero
+===================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
+    const API = "/mesero/api";
 
-    // =====================================
-    // ELEMENTOS DEL HTML
-    // =====================================
-
-    const contenedorMesas = document.getElementById("contenedorMesas");
-    const contenedorProductos = document.getElementById("contenedorProductos");
-    const contenedorCategorias = document.getElementById("contenedorCategorias");
-    const contenedorPedido = document.getElementById("contenedorPedido");
-
-    const buscarProducto = document.getElementById("buscarProducto");
-    const ubicacionPedido = document.getElementById("ubicacionPedido");
-    const totalPedido = document.getElementById("totalPedido");
-    const btnEnviarPedido = document.getElementById("btnEnviarPedido");
-    const notificacion = document.getElementById("notificacionMesero");
-
-    const totalDisponibles = document.getElementById("totalDisponibles");
-    const totalOcupadas = document.getElementById("totalOcupadas");
-    const totalBarra = document.getElementById("totalBarra");
-
-    const nombreCliente = document.getElementById("nombreCliente");
-
-    // =====================================
-    // VARIABLES
-    // =====================================
+    const elementos = {
+        fecha: document.getElementById("fechaActual"),
+        mesas: document.getElementById("contenedorMesas"),
+        productos: document.getElementById("contenedorProductos"),
+        categorias: document.getElementById("contenedorCategorias"),
+        buscar: document.getElementById("buscarProducto"),
+        pedido: document.getElementById("contenedorPedido"),
+        ubicacion: document.getElementById("ubicacionPedido"),
+        cliente: document.getElementById("nombreCliente"),
+        total: document.getElementById("totalPedido"),
+        disponibles: document.getElementById("totalDisponibles"),
+        ocupadas: document.getElementById("totalOcupadas"),
+        barras: document.getElementById("totalBarra"),
+        enviar: document.getElementById("btnEnviarPedido"),
+        notificacion: document.getElementById("notificacionMesero")
+    };
 
     let mesas = [];
     let productos = [];
     let categorias = [];
 
-    let mesaSeleccionada = null;
-    let idVentaActual = null;
+    let ubicacionSeleccionada = null;
+    let ventaActual = null;
+    let detallePedido = [];
 
-    let categoriaSeleccionada = "todas";
+    let categoriaActiva = "todas";
     let textoBusqueda = "";
+    let procesando = false;
 
-    let pedidoEnviado = false;
-    let guardandoCambios = false;
+    /* ==========================================
+       FUNCIONES GENERALES
+    ========================================== */
 
-    const pedido = new Map();
-
-    // =====================================
-    // UTILIDADES
-    // =====================================
-
-    const formatoMoneda = valor => {
-        return new Intl.NumberFormat("es-MX", {
-            style: "currency",
-            currency: "MXN"
-        }).format(Number(valor) || 0);
-    };
-
-    const escaparHTML = texto => {
-        return String(texto ?? "").replace(/[&<>"']/g, caracter => ({
+    function escaparHTML(valor) {
+        return String(valor ?? "").replace(/[&<>"']/g, caracter => ({
             "&": "&amp;",
             "<": "&lt;",
             ">": "&gt;",
             '"': "&quot;",
             "'": "&#039;"
         })[caracter]);
-    };
-
-    function mostrarNotificacion(mensaje, error = false) {
-
-        if (!notificacion) return;
-
-        notificacion.textContent = mensaje;
-
-        notificacion.style.borderLeftColor =
-            error ? "#e85d5d" : "#D4AF37";
-
-        notificacion.classList.add("mostrar");
-
-        setTimeout(() => {
-            notificacion.classList.remove("mostrar");
-        }, 3000);
     }
 
-    async function solicitar(url, opciones = {}) {
+    function dinero(valor) {
+        return new Intl.NumberFormat("es-MX", {
+            style: "currency",
+            currency: "MXN"
+        }).format(Number(valor) || 0);
+    }
 
+    function notificar(mensaje, tipo = "normal") {
+        const caja = elementos.notificacion;
+
+        if (!caja) {
+            alert(mensaje);
+            return;
+        }
+
+        caja.textContent = mensaje;
+        caja.className = "notificacion-mesero mostrar";
+
+        if (tipo === "error") {
+            caja.style.borderLeftColor = "#d94c55";
+        } else if (tipo === "exito") {
+            caja.style.borderLeftColor = "#269b70";
+        } else {
+            caja.style.borderLeftColor = "#d4af37";
+        }
+
+        clearTimeout(notificar.temporizador);
+
+        notificar.temporizador = setTimeout(() => {
+            caja.classList.remove("mostrar");
+        }, 3500);
+    }
+
+    async function consultar(url, opciones = {}) {
         const respuesta = await fetch(url, {
-            ...opciones,
             credentials: "same-origin",
+            ...opciones,
             headers: {
                 ...(opciones.body ? {
                     "Content-Type": "application/json"
@@ -101,154 +100,182 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             datos = await respuesta.json();
         } catch {
-            throw new Error(
-                "El servidor devolvió una respuesta no válida."
-            );
+            throw new Error("El servidor devolvió una respuesta no válida.");
         }
 
-        if (
-            !respuesta.ok ||
-            datos.ok === false ||
-            datos.success === false
-        ) {
+        if (!respuesta.ok || datos.ok === false) {
             throw new Error(
-                datos.mensaje ||
-                datos.message ||
-                "Ocurrió un error."
+                datos.mensaje || "No fue posible completar la operación."
             );
         }
 
         return datos;
     }
 
-    function obtenerLista(datos, posiblesNombres) {
-
-        if (Array.isArray(datos)) {
-            return datos;
-        }
-
-        for (const nombre of posiblesNombres) {
-            if (Array.isArray(datos[nombre])) {
-                return datos[nombre];
-            }
-        }
-
-        return [];
-    }
-
-    function obtenerCategoria(producto) {
-        return String(
-            producto.categoria ||
-            producto.nombre_categoria ||
-            ""
-        );
-    }
-
-    function estaOcupada(mesa) {
-        return mesa.disponibilidad === "Ocupada" ||
-            mesa.estado_disponibilidad === "Ocupada";
-    }
-
-    // =====================================
-    // FECHA ACTUAL
-    // =====================================
-
-    function cargarFecha() {
-
-        const elemento = document.getElementById("fechaActual");
-
-        if (!elemento) return;
-
-        elemento.textContent = new Date().toLocaleDateString("es-MX", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            year: "numeric"
+    async function enviarJSON(url, datos) {
+        return consultar(url, {
+            method: "POST",
+            body: JSON.stringify(datos)
         });
     }
 
-    // =====================================
-    // CARGAR MESAS Y BARRA
-    // =====================================
+    function fechaActual() {
+        if (!elementos.fecha) return;
 
-    async function cargarMesas() {
+        elementos.fecha.textContent =
+            new Intl.DateTimeFormat("es-MX", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            }).format(new Date());
+    }
 
-        try {
+    /* ==========================================
+       RUTAS DE IMAGENES
+    ========================================== */
 
-            contenedorMesas.innerHTML = `
-                <div class="mensaje-cargando">
-                    Cargando ubicaciones...
+    function obtenerRutaImagen(imagen) {
+        if (!imagen) return "";
+
+        let ruta = String(imagen).trim();
+
+        if (!ruta) return "";
+
+        // Imagen alojada en otro servidor.
+        if (/^https?:\/\//i.test(ruta)) {
+            return ruta;
+        }
+
+        // Ruta absoluta ya guardada.
+        if (ruta.startsWith("/")) {
+            return ruta;
+        }
+
+        ruta = ruta.replaceAll("\\", "/");
+
+        // Si la base guarda static/img/...
+        if (ruta.startsWith("static/")) {
+            return "/" + ruta;
+        }
+
+        // Si guarda img/...
+        if (ruta.startsWith("img/")) {
+            return "/static/" + ruta;
+        }
+
+        // Si guarda solamente el nombre del archivo.
+        return "/static/img/" + ruta;
+    }
+
+    function imagenProducto(producto) {
+        const ruta = obtenerRutaImagen(producto.imagen);
+
+        if (!ruta) {
+            return `
+                <div class="producto-imagen">
+                    <i class="bi bi-cup-straw"></i>
                 </div>
             `;
+        }
 
-            const datos = await solicitar("/mesero/api/mesas");
+        return `
+            <div class="producto-imagen">
+                <img
+                    src="${escaparHTML(ruta)}"
+                    alt="${escaparHTML(producto.nombre)}"
+                    loading="lazy"
+                    onerror="
+                        this.style.display='none';
+                        this.parentElement.innerHTML=
+                        '<i class=&quot;bi bi-cup-straw&quot;></i>';
+                    "
+                >
+            </div>
+        `;
+    }
 
-            mesas = obtenerLista(datos, [
-                "mesas",
-                "ubicaciones"
-            ]);
+    /* ==========================================
+       CARGAR MESAS Y LUGARES DE BARRA
+    ========================================== */
+
+    async function cargarMesas() {
+        elementos.mesas.innerHTML = `
+            <div class="mensaje-cargando">
+                <i class="bi bi-arrow-repeat"></i>
+                Cargando ubicaciones...
+            </div>
+        `;
+
+        try {
+            const datos = await consultar(`${API}/mesas`);
+
+            mesas = datos.mesas || [];
 
             renderizarMesas();
             actualizarResumenMesas();
 
         } catch (error) {
-
-            contenedorMesas.innerHTML = `
+            elementos.mesas.innerHTML = `
                 <div class="mensaje-sin-resultados">
-                    No fue posible cargar las ubicaciones.
+                    ${escaparHTML(error.message)}
                 </div>
             `;
 
-            mostrarNotificacion(error.message, true);
+            notificar(error.message, "error");
         }
     }
 
+    function actualizarResumenMesas() {
+        const disponibles = mesas.filter(
+            mesa => mesa.disponibilidad === "Disponible"
+        ).length;
+
+        const ocupadas = mesas.filter(
+            mesa => mesa.disponibilidad === "Ocupada"
+        ).length;
+
+        const barras = mesas.filter(
+            mesa => mesa.tipo === "Barra"
+        ).length;
+
+        elementos.disponibles.textContent = disponibles;
+        elementos.ocupadas.textContent = ocupadas;
+        elementos.barras.textContent = barras;
+    }
+
     function renderizarMesas() {
-
         if (!mesas.length) {
-
-            contenedorMesas.innerHTML = `
+            elementos.mesas.innerHTML = `
                 <div class="mensaje-sin-resultados">
-                    No hay ubicaciones activas registradas.
+                    No hay ubicaciones activas.
                 </div>
             `;
-
             return;
         }
 
-        contenedorMesas.innerHTML = mesas.map(mesa => {
+        elementos.mesas.innerHTML = mesas.map(mesa => {
+            const ocupada = mesa.disponibilidad === "Ocupada";
 
-            const ocupada = estaOcupada(mesa);
-
-            const seleccionada = mesaSeleccionada &&
-                Number(mesaSeleccionada.id_mesa) ===
+            const seleccionada =
+                ubicacionSeleccionada &&
+                Number(ubicacionSeleccionada.id_mesa) ===
                 Number(mesa.id_mesa);
 
-            const tipoBarra =
-                String(mesa.tipo || "").toLowerCase() === "barra";
+            const esBarra = mesa.tipo === "Barra";
 
-            const clase = ocupada
-                ? "ocupada"
-                : seleccionada
-                    ? "seleccionada"
-                    : "";
-
-            const icono = tipoBarra
+            const icono = esBarra
                 ? "bi-cup-straw"
                 : "bi-grid-3x3-gap";
-
-            const capacidad = mesa.capacidad
-                ? `${mesa.capacidad} personas`
-                : tipoBarra
-                    ? "Lugar de barra"
-                    : "Mesa";
 
             return `
                 <button
                     type="button"
-                    class="mesa-card ${clase}"
-                    data-id="${Number(mesa.id_mesa)}"
-                    ${ocupada ? "disabled" : ""}
+                    class="mesa-card
+                        ${ocupada ? "ocupada" : ""}
+                        ${seleccionada ? "seleccionada" : ""}"
+                    data-id-mesa="${Number(mesa.id_mesa)}"
+                    ${ocupada && !seleccionada ? "disabled" : ""}
                 >
                     <i class="bi ${icono}"></i>
 
@@ -257,7 +284,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     </strong>
 
                     <small>
-                        ${escaparHTML(capacidad)}
+                        ${Number(mesa.capacidad) || 1}
+                        ${Number(mesa.capacidad) === 1
+                            ? "persona"
+                            : "personas"}
                     </small>
 
                     <small>
@@ -265,401 +295,283 @@ document.addEventListener("DOMContentLoaded", () => {
                     </small>
                 </button>
             `;
-
         }).join("");
     }
 
-    function actualizarResumenMesas() {
+    /* ==========================================
+       SELECCIONAR UBICACION
+    ========================================== */
 
-        const ocupadas = mesas.filter(estaOcupada);
-
-        const disponibles = mesas.filter(mesa =>
-            !estaOcupada(mesa)
-        );
-
-        const barra = mesas.filter(mesa =>
-            String(mesa.tipo || "").toLowerCase() === "barra"
-        );
-
-        totalDisponibles.textContent = disponibles.length;
-        totalOcupadas.textContent = ocupadas.length;
-        totalBarra.textContent = barra.length;
-    }
-
-    // =====================================
-    // SELECCIONAR MESA Y ABRIR CUENTA
-    // =====================================
-
-    contenedorMesas.addEventListener("click", async evento => {
-
-        const tarjeta = evento.target.closest(".mesa-card");
-
-        if (!tarjeta || tarjeta.disabled) return;
-
-        if (idVentaActual) {
-
-            mostrarNotificacion(
-                "Ya tienes un pedido abierto. No puedes cambiar de ubicación.",
-                true
-            );
-
-            return;
-        }
-
-        const idMesa = Number(tarjeta.dataset.id);
-
-        const mesa = mesas.find(item =>
-            Number(item.id_mesa) === idMesa
+    async function seleccionarMesa(idMesa) {
+        const mesa = mesas.find(
+            elemento => Number(elemento.id_mesa) === Number(idMesa)
         );
 
         if (!mesa) return;
 
-        tarjeta.disabled = true;
-
-        try {
-
-            const datos = await solicitar(
-                "/mesero/api/abrir-pedido",
-                {
-                    method: "POST",
-                    body: JSON.stringify({
-                        id_mesa: idMesa
-                    })
-                }
-            );
-
-            const venta = datos.id_venta ??
-                datos.venta?.id_venta ??
-                datos.idVenta;
-
-            if (!venta) {
-                throw new Error(
-                    "No se recibió el identificador de la cuenta."
-                );
-            }
-
-            idVentaActual = Number(venta);
-            mesaSeleccionada = mesa;
-
-            ubicacionPedido.textContent = mesa.nombre_mesa;
-
-            pedido.clear();
-            pedidoEnviado = false;
-
-            actualizarResumenPedido();
-            renderizarMesas();
-
-            mostrarNotificacion(
-                `Cuenta abierta en ${mesa.nombre_mesa}.`
-            );
-
-            await cargarMesas();
-
-        } catch (error) {
-
-            tarjeta.disabled = false;
-
-            mostrarNotificacion(error.message, true);
+        if (mesa.disponibilidad === "Ocupada") {
+            notificar("Esta ubicación ya tiene una cuenta abierta.", "error");
+            return;
         }
-    });
 
-    // =====================================
-    // CARGAR PRODUCTOS
-    // =====================================
+        if (
+            ventaActual &&
+            detallePedido.length > 0 &&
+            Number(ventaActual.id_mesa) !== Number(idMesa)
+        ) {
+            notificar(
+                "Primero envía el pedido actual antes de cambiar de ubicación.",
+                "error"
+            );
+            return;
+        }
+
+        if (
+            ventaActual &&
+            Number(ventaActual.id_mesa) === Number(idMesa)
+        ) {
+            return;
+        }
+
+        ubicacionSeleccionada = mesa;
+        ventaActual = null;
+        detallePedido = [];
+
+        elementos.cliente.value = "";
+        elementos.ubicacion.textContent = mesa.nombre_mesa;
+        elementos.total.textContent = dinero(0);
+
+        renderizarMesas();
+        renderizarPedido();
+
+        notificar(
+            `${mesa.nombre_mesa} seleccionada. Agrega los productos del cliente.`,
+            "exito"
+        );
+    }
+
+    /* ==========================================
+       ABRIR CUENTA CUANDO SE AGREGA EL PRIMER
+       PRODUCTO
+    ========================================== */
+
+    async function asegurarVentaAbierta() {
+        if (ventaActual) return ventaActual;
+
+        if (!ubicacionSeleccionada) {
+            throw new Error("Primero selecciona una mesa o lugar de barra.");
+        }
+
+        const datos = await enviarJSON(`${API}/abrir-pedido`, {
+            id_mesa: ubicacionSeleccionada.id_mesa
+        });
+
+        ventaActual = {
+            id_venta: datos.id_venta,
+            id_mesa: ubicacionSeleccionada.id_mesa,
+            folio: datos.folio,
+            nombre_mesa: datos.nombre_mesa,
+            tipo_cuenta: datos.tipo_cuenta
+        };
+
+        return ventaActual;
+    }
+
+    /* ==========================================
+       CARGAR PRODUCTOS
+    ========================================== */
 
     async function cargarProductos() {
+        elementos.productos.innerHTML = `
+            <div class="mensaje-cargando">
+                Cargando productos...
+            </div>
+        `;
 
         try {
+            const datos = await consultar(`${API}/productos`);
 
-            contenedorProductos.innerHTML = `
-                <div class="mensaje-cargando">
-                    Cargando productos...
-                </div>
-            `;
-
-            const datos = await solicitar(
-                "/mesero/api/productos"
-            );
-
-            productos = obtenerLista(datos, ["productos"]);
-            categorias = obtenerLista(datos, ["categorias"]);
+            productos = datos.productos || [];
+            categorias = datos.categorias || [];
 
             renderizarCategorias();
             renderizarProductos();
 
         } catch (error) {
-
-            contenedorProductos.innerHTML = `
+            elementos.productos.innerHTML = `
                 <div class="mensaje-sin-resultados">
-                    No fue posible cargar los productos.
+                    ${escaparHTML(error.message)}
                 </div>
             `;
 
-            mostrarNotificacion(error.message, true);
+            notificar(error.message, "error");
         }
     }
 
-    // =====================================
-    // CATEGORIAS
-    // =====================================
+    /* ==========================================
+       CATEGORIAS
+    ========================================== */
 
     function renderizarCategorias() {
+        const botones = [{
+            id_categoria: "todas",
+            nombre: "Todos"
+        }, ...categorias];
 
-        const nombres = categorias.map(categoria => {
+        elementos.categorias.innerHTML = botones.map(categoria => {
+            const activa =
+                String(categoriaActiva) === String(categoria.id_categoria);
 
-            return typeof categoria === "string"
-                ? categoria
-                : categoria.nombre;
-
-        }).filter(Boolean);
-
-        const categoriasUnicas = [...new Set(nombres)];
-
-        contenedorCategorias.innerHTML = `
-            <button
-                class="categoria-btn ${
-                    categoriaSeleccionada === "todas"
-                        ? "activa"
-                        : ""
-                }"
-                data-categoria="todas"
-                type="button"
-            >
-                Todos
-            </button>
-
-            ${categoriasUnicas.map(nombre => `
+            return `
                 <button
-                    class="categoria-btn ${
-                        categoriaSeleccionada === nombre
-                            ? "activa"
-                            : ""
-                    }"
-                    data-categoria="${escaparHTML(nombre)}"
                     type="button"
+                    class="categoria-btn ${activa ? "activa" : ""}"
+                    data-categoria="${escaparHTML(categoria.id_categoria)}"
                 >
-                    ${escaparHTML(nombre)}
+                    ${escaparHTML(categoria.nombre)}
                 </button>
-            `).join("")}
-        `;
+            `;
+        }).join("");
     }
 
-    contenedorCategorias.addEventListener("click", evento => {
-
-        const boton = evento.target.closest(".categoria-btn");
-
-        if (!boton) return;
-
-        categoriaSeleccionada = boton.dataset.categoria;
-
-        renderizarCategorias();
-        renderizarProductos();
-    });
-
-    // =====================================
-    // MOSTRAR PRODUCTOS
-    // =====================================
+    /* ==========================================
+       PRODUCTOS
+    ========================================== */
 
     function renderizarProductos() {
-
         const filtrados = productos.filter(producto => {
-
-            const nombre = String(
-                producto.nombre || ""
-            ).toLowerCase();
-
-            const categoria = obtenerCategoria(producto);
-
-            const coincideBusqueda = nombre.includes(
-                textoBusqueda.toLowerCase()
-            );
-
             const coincideCategoria =
-                categoriaSeleccionada === "todas" ||
-                categoria === categoriaSeleccionada;
+                categoriaActiva === "todas" ||
+                String(producto.id_categoria) === String(categoriaActiva);
 
-            return coincideBusqueda && coincideCategoria;
+            const busqueda = textoBusqueda.toLowerCase();
+
+            const coincideBusqueda =
+                String(producto.nombre || "").toLowerCase().includes(busqueda) ||
+                String(producto.codigo || "").toLowerCase().includes(busqueda) ||
+                String(producto.categoria || "").toLowerCase().includes(busqueda);
+
+            return coincideCategoria && coincideBusqueda;
         });
 
         if (!filtrados.length) {
-
-            contenedorProductos.innerHTML = `
+            elementos.productos.innerHTML = `
                 <div class="mensaje-sin-resultados">
                     No se encontraron productos.
                 </div>
             `;
-
             return;
         }
 
-        contenedorProductos.innerHTML = filtrados.map(producto => {
+        elementos.productos.innerHTML = filtrados.map(producto => `
+            <article class="producto-card">
 
-            const imagen = producto.imagen
-                ? `/static/img/${encodeURIComponent(producto.imagen)}`
-                : "";
+                ${imagenProducto(producto)}
 
-            return `
-                <article class="producto-card">
+                <h3>${escaparHTML(producto.nombre)}</h3>
 
-                    <div class="producto-imagen">
+                <p class="producto-categoria">
+                    ${escaparHTML(producto.categoria || "Sin categoría")}
+                </p>
 
-                        ${imagen
-                            ? `
-                                <img
-                                    src="${imagen}"
-                                    alt="${escaparHTML(producto.nombre)}"
-                                    onerror="this.style.display='none'"
-                                >
-                            `
-                            : `
-                                <i class="bi bi-cup-straw"></i>
-                            `
-                        }
+                <p class="producto-precio">
+                    ${dinero(producto.precio_venta)}
+                </p>
 
-                    </div>
+                <button
+                    type="button"
+                    class="btn-agregar-producto"
+                    data-id-producto="${Number(producto.id_producto)}"
+                    ${procesando ? "disabled" : ""}
+                >
+                    <i class="bi bi-plus-lg"></i>
+                    Agregar
+                </button>
 
-                    <h3>
-                        ${escaparHTML(producto.nombre)}
-                    </h3>
-
-                    <span class="producto-categoria">
-                        ${escaparHTML(
-                            obtenerCategoria(producto) || "Producto"
-                        )}
-                    </span>
-
-                    <span class="producto-precio">
-                        ${formatoMoneda(producto.precio_venta)}
-                    </span>
-
-                    <button
-                        type="button"
-                        class="btn-agregar-producto"
-                        data-id="${Number(producto.id_producto)}"
-                    >
-                        <i class="bi bi-plus-lg"></i>
-                        Agregar
-                    </button>
-
-                </article>
-            `;
-
-        }).join("");
+            </article>
+        `).join("");
     }
 
-    buscarProducto.addEventListener("input", () => {
+    /* ==========================================
+       AGREGAR PRODUCTO A MYSQL
+    ========================================== */
 
-        textoBusqueda = buscarProducto.value.trim();
+    async function agregarProducto(idProducto) {
+        if (procesando) return;
 
-        renderizarProductos();
-    });
-
-    // =====================================
-    // AGREGAR PRODUCTO AL PEDIDO
-    // =====================================
-
-    async function agregarProducto(idProducto, cantidad = 1) {
-
-        if (!idVentaActual) {
-
-            mostrarNotificacion(
-                "Primero selecciona una mesa o lugar de barra.",
-                true
-            );
-
-            return false;
-        }
-
-        if (pedidoEnviado || guardandoCambios) {
-            return false;
-        }
-
-        const producto = pedido.get(idProducto) ||
-            productos.find(item =>
-                Number(item.id_producto) === Number(idProducto)
-            );
-
-        if (!producto) return false;
-
-        guardandoCambios = true;
-
-        try {
-
-            await solicitar(
-                "/mesero/api/agregar-producto",
-                {
-                    method: "POST",
-                    body: JSON.stringify({
-                        id_venta: idVentaActual,
-                        id_producto: idProducto,
-                        cantidad: cantidad
-                    })
-                }
-            );
-
-            const existente = pedido.get(idProducto);
-
-            if (existente) {
-
-                existente.cantidad += cantidad;
-
-            } else {
-
-                pedido.set(idProducto, {
-                    id_producto: idProducto,
-                    nombre: producto.nombre,
-                    precio: Number(producto.precio_venta),
-                    cantidad: cantidad
-                });
-            }
-
-            actualizarResumenPedido();
-
-            mostrarNotificacion(
-                `${producto.nombre} agregado al pedido.`
-            );
-
-            return true;
-
-        } catch (error) {
-
-            mostrarNotificacion(error.message, true);
-
-            return false;
-
-        } finally {
-
-            guardandoCambios = false;
-        }
-    }
-
-    contenedorProductos.addEventListener("click", async evento => {
-
-        const boton = evento.target.closest(".btn-agregar-producto");
-
-        if (!boton) return;
-
-        boton.disabled = true;
-
-        await agregarProducto(
-            Number(boton.dataset.id),
-            1
+        const producto = productos.find(
+            p => Number(p.id_producto) === Number(idProducto)
         );
 
-        boton.disabled = false;
-    });
+        if (!producto) {
+            notificar("No se encontró el producto.", "error");
+            return;
+        }
 
-    // =====================================
-    // ACTUALIZAR CARRITO VISUAL
-    // =====================================
+        if (!ubicacionSeleccionada) {
+            notificar("Selecciona una mesa o lugar de barra.", "error");
+            return;
+        }
 
-    function actualizarResumenPedido() {
+        procesando = true;
+        renderizarProductos();
 
-        let total = 0;
+        try {
+            const venta = await asegurarVentaAbierta();
 
-        if (pedido.size === 0) {
+            await enviarJSON(`${API}/agregar-producto`, {
+                id_venta: venta.id_venta,
+                id_producto: producto.id_producto,
+                cantidad: 1
+            });
 
-            contenedorPedido.innerHTML = `
+            await cargarDetallePedido();
+
+            notificar(
+                `${producto.nombre} agregado al pedido.`,
+                "exito"
+            );
+
+        } catch (error) {
+            notificar(error.message, "error");
+        } finally {
+            procesando = false;
+            renderizarProductos();
+        }
+    }
+
+    /* ==========================================
+       CONSULTAR PEDIDO GUARDADO
+    ========================================== */
+
+    async function cargarDetallePedido() {
+        if (!ventaActual) {
+            detallePedido = [];
+            renderizarPedido();
+            return;
+        }
+
+        const datos = await consultar(
+            `${API}/pedido/${ventaActual.id_venta}`
+        );
+
+        ventaActual = {
+            ...ventaActual,
+            ...datos.venta
+        };
+
+        detallePedido = datos.productos || [];
+
+        renderizarPedido();
+    }
+
+    /* ==========================================
+       MOSTRAR CARRITO
+    ========================================== */
+
+    function renderizarPedido() {
+        if (!detallePedido.length) {
+            elementos.pedido.innerHTML = `
                 <div class="pedido-vacio">
                     <i class="bi bi-basket3"></i>
                     <h3>Sin productos</h3>
@@ -667,267 +579,237 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
             `;
 
-        } else {
-
-            contenedorPedido.innerHTML = [...pedido.values()]
-                .map(producto => {
-
-                    const subtotal =
-                        producto.precio * producto.cantidad;
-
-                    total += subtotal;
-
-                    return `
-                        <div class="pedido-item">
-
-                            <div class="pedido-item-info">
-
-                                <strong>
-                                    ${escaparHTML(producto.nombre)}
-                                </strong>
-
-                                <small>
-                                    ${formatoMoneda(producto.precio)} c/u
-                                </small>
-
-                                <small>
-                                    Subtotal: ${formatoMoneda(subtotal)}
-                                </small>
-
-                            </div>
-
-                            <div class="pedido-item-controles">
-
-                                <button
-                                    type="button"
-                                    class="btn-restar-unidad"
-                                    data-id="${producto.id_producto}"
-                                    title="Restar unidad"
-                                >
-                                    -
-                                </button>
-
-                                <span>${producto.cantidad}</span>
-
-                                <button
-                                    type="button"
-                                    class="btn-sumar-unidad"
-                                    data-id="${producto.id_producto}"
-                                    title="Agregar unidad"
-                                >
-                                    +
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="btn-eliminar-producto"
-                                    data-id="${producto.id_producto}"
-                                    title="Eliminar producto"
-                                >
-                                    <i class="bi bi-trash"></i>
-                                </button>
-
-                            </div>
-
-                        </div>
-                    `;
-                }).join("");
+            elementos.total.textContent = dinero(0);
+            elementos.enviar.disabled = true;
+            return;
         }
 
-        totalPedido.textContent = formatoMoneda(total);
+        elementos.pedido.innerHTML = detallePedido.map(detalle => `
+            <div class="pedido-item">
 
-        btnEnviarPedido.disabled = !(
-            idVentaActual &&
-            pedido.size > 0 &&
-            !pedidoEnviado &&
-            !guardandoCambios
+                <div class="pedido-item-info">
+                    <strong>${escaparHTML(detalle.nombre)}</strong>
+
+                    <small>
+                        ${dinero(detalle.precio_unitario)} c/u
+                    </small>
+
+                    <small>
+                        Subtotal:
+                        ${dinero(detalle.subtotal)}
+                    </small>
+                </div>
+
+                <div class="pedido-item-controles">
+
+                    <button
+                        type="button"
+                        data-accion="menos"
+                        data-id-producto="${Number(detalle.id_producto)}"
+                        aria-label="Disminuir cantidad"
+                    >−</button>
+
+                    <span>${Number(detalle.cantidad)}</span>
+
+                    <button
+                        type="button"
+                        data-accion="mas"
+                        data-id-producto="${Number(detalle.id_producto)}"
+                        aria-label="Aumentar cantidad"
+                    >+</button>
+
+                    <button
+                        type="button"
+                        class="btn-eliminar-producto"
+                        data-accion="eliminar"
+                        data-id-producto="${Number(detalle.id_producto)}"
+                        aria-label="Eliminar producto"
+                    >
+                        <i class="bi bi-trash"></i>
+                    </button>
+
+                </div>
+            </div>
+        `).join("");
+
+        const total = detallePedido.reduce(
+            (suma, detalle) => suma + Number(detalle.subtotal || 0),
+            0
         );
+
+        elementos.total.textContent = dinero(total);
+        elementos.enviar.disabled = false;
     }
 
-    // =====================================
-    // MODIFICAR CANTIDAD Y ELIMINAR
-    // =====================================
+    /* ==========================================
+       CAMBIAR CANTIDADES O ELIMINAR
+    ========================================== */
 
-    async function actualizarCantidad(idProducto, nuevaCantidad) {
+    async function actualizarCantidad(idProducto, cantidad) {
+        if (!ventaActual || procesando) return;
 
-        const producto = pedido.get(idProducto);
-
-        if (!producto || !idVentaActual) return;
-
-        if (pedidoEnviado || guardandoCambios) return;
-
-        if (nuevaCantidad < 0) return;
-
-        guardandoCambios = true;
-        actualizarResumenPedido();
+        procesando = true;
 
         try {
+            await enviarJSON(`${API}/actualizar-producto`, {
+                id_venta: ventaActual.id_venta,
+                id_producto: idProducto,
+                cantidad: cantidad
+            });
 
-            await solicitar(
-                "/mesero/api/actualizar-producto",
-                {
-                    method: "POST",
-                    body: JSON.stringify({
-                        id_venta: idVentaActual,
-                        id_producto: idProducto,
-                        cantidad: nuevaCantidad
-                    })
-                }
-            );
-
-            if (nuevaCantidad === 0) {
-
-                pedido.delete(idProducto);
-
-                mostrarNotificacion(
-                    "Producto eliminado del pedido."
-                );
-
-            } else {
-
-                producto.cantidad = nuevaCantidad;
-
-                mostrarNotificacion(
-                    "Cantidad actualizada correctamente."
-                );
-            }
+            await cargarDetallePedido();
 
         } catch (error) {
-
-            mostrarNotificacion(error.message, true);
-
+            notificar(error.message, "error");
         } finally {
-
-            guardandoCambios = false;
-            actualizarResumenPedido();
+            procesando = false;
         }
     }
 
-    contenedorPedido.addEventListener("click", async evento => {
+    /* ==========================================
+       GUARDAR NOMBRE DEL CLIENTE
+    ========================================== */
 
-        const boton = evento.target.closest("button");
+    async function guardarCliente() {
+        if (!ventaActual) {
+            throw new Error("Agrega al menos un producto al pedido.");
+        }
+
+        const nombre = elementos.cliente.value.trim();
+
+        await enviarJSON(`${API}/cliente`, {
+            id_venta: ventaActual.id_venta,
+            nombre_cliente: nombre
+        });
+    }
+
+    /* ==========================================
+       ENVIAR PEDIDO AL CAJERO
+    ========================================== */
+
+    async function enviarPedido() {
+        if (procesando) return;
+
+        if (!ubicacionSeleccionada || !ventaActual) {
+            notificar("Primero selecciona una ubicación y agrega productos.", "error");
+            return;
+        }
+
+        if (!detallePedido.length) {
+            notificar("No puedes enviar un pedido vacío.", "error");
+            return;
+        }
+
+        const confirmar = confirm(
+            "¿Deseas enviar este pedido? " +
+            "La cuenta quedará abierta para que el Cajero pueda cobrarla."
+        );
+
+        if (!confirmar) return;
+
+        procesando = true;
+        elementos.enviar.disabled = true;
+
+        try {
+            await guardarCliente();
+
+            // Confirmar que el pedido sigue guardado en MySQL.
+            await cargarDetallePedido();
+
+            notificar(
+                `Pedido ${ventaActual.folio} registrado. ` +
+                "Ya está disponible en las cuentas abiertas del Cajero.",
+                "exito"
+            );
+
+            // La cuenta sigue abierta. No se crea otra venta.
+            // El Cajero la verá al actualizar sus cuentas.
+            await cargarMesas();
+
+        } catch (error) {
+            notificar(error.message, "error");
+        } finally {
+            procesando = false;
+            elementos.enviar.disabled = detallePedido.length === 0;
+        }
+    }
+
+    /* ==========================================
+       EVENTOS
+    ========================================== */
+
+    elementos.mesas.addEventListener("click", evento => {
+        const boton = evento.target.closest("[data-id-mesa]");
+
+        if (!boton || boton.disabled) return;
+
+        seleccionarMesa(Number(boton.dataset.idMesa));
+    });
+
+    elementos.productos.addEventListener("click", evento => {
+        const boton = evento.target.closest("[data-id-producto]");
 
         if (!boton) return;
 
-        const idProducto = Number(boton.dataset.id);
-
-        const producto = pedido.get(idProducto);
-
-        if (!producto) return;
-
-        if (boton.classList.contains("btn-sumar-unidad")) {
-
-            await actualizarCantidad(
-                idProducto,
-                producto.cantidad + 1
-            );
-
-        } else if (
-            boton.classList.contains("btn-restar-unidad")
-        ) {
-
-            await actualizarCantidad(
-                idProducto,
-                producto.cantidad - 1
-            );
-
-        } else if (
-            boton.classList.contains("btn-eliminar-producto")
-        ) {
-
-            await actualizarCantidad(idProducto, 0);
-        }
+        agregarProducto(Number(boton.dataset.idProducto));
     });
 
-    // =====================================
-    // GUARDAR NOMBRE DEL CLIENTE
-    // =====================================
+    elementos.categorias.addEventListener("click", evento => {
+        const boton = evento.target.closest("[data-categoria]");
 
-    async function guardarNombreCliente() {
+        if (!boton) return;
 
-        if (!idVentaActual) return true;
+        categoriaActiva = boton.dataset.categoria;
 
-        const nombre = nombreCliente.value.trim();
+        renderizarCategorias();
+        renderizarProductos();
+    });
 
-        try {
+    elementos.buscar.addEventListener("input", evento => {
+        textoBusqueda = evento.target.value.trim();
+        renderizarProductos();
+    });
 
-            await solicitar("/mesero/api/cliente", {
-                method: "POST",
-                body: JSON.stringify({
-                    id_venta: idVentaActual,
-                    nombre_cliente: nombre
-                })
-            });
+    elementos.pedido.addEventListener("click", evento => {
+        const boton = evento.target.closest("[data-accion]");
 
-            return true;
+        if (!boton) return;
 
-        } catch (error) {
-
-            mostrarNotificacion(error.message, true);
-
-            return false;
-        }
-    }
-
-    // =====================================
-    // ENVIAR PEDIDO
-    // =====================================
-
-    btnEnviarPedido.addEventListener("click", async () => {
-
-        if (!idVentaActual || pedido.size === 0) {
-
-            mostrarNotificacion(
-                "Agrega al menos un producto antes de enviar.",
-                true
-            );
-
-            return;
-        }
-
-        if (guardandoCambios || pedidoEnviado) return;
-
-        btnEnviarPedido.disabled = true;
-
-        btnEnviarPedido.innerHTML = `
-            <i class="bi bi-arrow-repeat"></i>
-            Guardando...
-        `;
-
-        const clienteGuardado = await guardarNombreCliente();
-
-        if (!clienteGuardado) {
-
-            btnEnviarPedido.innerHTML = `
-                <i class="bi bi-send"></i>
-                Enviar pedido
-            `;
-
-            actualizarResumenPedido();
-
-            return;
-        }
-
-        pedidoEnviado = true;
-
-        btnEnviarPedido.innerHTML = `
-            <i class="bi bi-check-circle"></i>
-            Pedido registrado
-        `;
-
-        mostrarNotificacion(
-            "Pedido registrado. La cuenta permanece abierta para el Cajero."
+        const idProducto = Number(boton.dataset.idProducto);
+        const detalle = detallePedido.find(
+            item => Number(item.id_producto) === idProducto
         );
 
-        actualizarResumenPedido();
+        if (!detalle) return;
+
+        let cantidad = Number(detalle.cantidad);
+
+        if (boton.dataset.accion === "mas") {
+            cantidad++;
+        } else if (boton.dataset.accion === "menos") {
+            cantidad--;
+        } else if (boton.dataset.accion === "eliminar") {
+            cantidad = 0;
+        }
+
+        actualizarCantidad(idProducto, cantidad);
     });
 
-    // =====================================
-    // INICIALIZAR
-    // =====================================
+    elementos.enviar.addEventListener("click", enviarPedido);
 
-    cargarFecha();
-    cargarMesas();
-    cargarProductos();
+    /* ==========================================
+       INICIAR MODULO
+    ========================================== */
 
+    async function iniciar() {
+        fechaActual();
+        renderizarPedido();
+
+        await Promise.all([
+            cargarMesas(),
+            cargarProductos()
+        ]);
+    }
+
+    iniciar();
 });
