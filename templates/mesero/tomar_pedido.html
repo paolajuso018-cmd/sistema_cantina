@@ -1,0 +1,187 @@
+
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Tomar pedido | La Cantina{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/mesero/tomar_pedido.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="mesero-container">
+
+    <!-- ENCABEZADO -->
+    <div class="mesero-header">
+        <div>
+            <h1>Tomar pedido</h1>
+            <p>Selecciona una mesa o lugar de barra para comenzar.</p>
+        </div>
+
+        <div class="mesero-fecha">
+            <i class="bi bi-calendar3"></i>
+            <span id="fechaActual"></span>
+        </div>
+    </div>
+
+    <!-- RESUMEN DE MESAS -->
+    <section class="resumen-mesas">
+        <div class="resumen-card">
+            <span class="resumen-icono disponible">
+                <i class="bi bi-check-circle"></i>
+            </span>
+            <div>
+                <h3 id="totalDisponibles">0</h3>
+                <p>Disponibles</p>
+            </div>
+        </div>
+
+        <div class="resumen-card">
+            <span class="resumen-icono ocupada">
+                <i class="bi bi-person-fill"></i>
+            </span>
+            <div>
+                <h3 id="totalOcupadas">0</h3>
+                <p>Ocupadas</p>
+            </div>
+        </div>
+
+        <div class="resumen-card">
+            <span class="resumen-icono barra">
+                <i class="bi bi-cup-straw"></i>
+            </span>
+            <div>
+                <h3 id="totalBarra">0</h3>
+                <p>Lugares de barra</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SELECCIÓN DE MESA -->
+    <section class="seccion-mesas">
+
+        <div class="seccion-titulo">
+            <div>
+                <h2>Seleccionar ubicación</h2>
+                <p>Elige dónde se atenderá al cliente.</p>
+            </div>
+
+            <div class="leyenda-mesas">
+                <span><i class="punto disponible"></i> Disponible</span>
+                <span><i class="punto ocupada"></i> Ocupada</span>
+                <span><i class="punto seleccionada"></i> Seleccionada</span>
+            </div>
+        </div>
+
+        <div class="mesas-grid" id="contenedorMesas">
+            <div class="mensaje-cargando">
+                <i class="bi bi-arrow-repeat"></i>
+                Cargando ubicaciones...
+            </div>
+        </div>
+
+    </section>
+
+    <!-- ÁREA DE PEDIDO -->
+    <section class="pedido-layout">
+
+        <!-- MENÚ DE PRODUCTOS -->
+        <div class="menu-productos">
+
+            <div class="seccion-titulo">
+                <div>
+                    <h2>Menú de productos</h2>
+                    <p>Selecciona los productos que solicita el cliente.</p>
+                </div>
+            </div>
+
+            <div class="buscador-productos">
+                <i class="bi bi-search"></i>
+                <input
+                    type="text"
+                    id="buscarProducto"
+                    placeholder="Buscar producto..."
+                >
+            </div>
+
+            <div class="categorias-productos" id="contenedorCategorias">
+                <button class="categoria-btn activa" data-categoria="todas">
+                    Todos
+                </button>
+            </div>
+
+            <div class="productos-grid" id="contenedorProductos">
+                <div class="mensaje-cargando">
+                    Cargando productos...
+                </div>
+            </div>
+
+        </div>
+
+        <!-- CARRITO DEL PEDIDO -->
+        <aside class="pedido-panel">
+
+            <div class="pedido-panel-header">
+                <div>
+                    <h2>Pedido actual</h2>
+                    <p id="ubicacionPedido">Selecciona una ubicación</p>
+                </div>
+
+                <span class="pedido-icono">
+                    <i class="bi bi-receipt"></i>
+                </span>
+            </div>
+
+            <div class="pedido-cliente">
+                <label for="nombreCliente">Nombre del cliente (opcional)</label>
+                <input
+                    type="text"
+                    id="nombreCliente"
+                    placeholder="Nombre del cliente"
+                    maxlength="100"
+                >
+            </div>
+
+            <div class="pedido-items" id="contenedorPedido">
+                <div class="pedido-vacio">
+                    <i class="bi bi-basket3"></i>
+                    <h3>Sin productos</h3>
+                    <p>Agrega productos para comenzar el pedido.</p>
+                </div>
+            </div>
+
+            <div class="pedido-resumen">
+                <div class="pedido-total">
+                    <span>Total</span>
+                    <strong id="totalPedido">$0.00</strong>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-enviar-pedido"
+                    id="btnEnviarPedido"
+                    disabled
+                >
+                    <i class="bi bi-send"></i>
+                    Enviar pedido
+                </button>
+
+                <p class="nota-pedido">
+                    El pedido quedará abierto para que el Cajero realice el cobro.
+                </p>
+            </div>
+
+        </aside>
+
+    </section>
+
+</div>
+
+<!-- NOTIFICACIONES -->
+<div id="notificacionMesero" class="notificacion-mesero"></div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/mesero/tomar_pedido.js') }}"></script>
+{% endblock %}

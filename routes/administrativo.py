@@ -53,9 +53,9 @@ MENUS_ROLES = {
 
     "Mesero": [
         {"nombre": "Inicio", "icono": "bi-house-door", "url": "#"},
-        {"nombre": "Mis mesas", "icono": "bi-grid-3x3", "url": "#"},
+        {"nombre": "Mesas", "icono": "bi-grid-3x3", "url": "#"},
         {"nombre": "Menú", "icono": "bi-book", "url": "#"},
-        {"nombre": "Tomar pedido", "icono": "bi-pencil-square", "url": "#"},
+        {"nombre": "Tomar pedido", "icono": "bi-pencil-square", "url": "/mesero/"},
         {"nombre": "Mis pedidos", "icono": "bi-receipt", "url": "#"}
     ],
 
