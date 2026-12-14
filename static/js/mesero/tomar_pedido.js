@@ -244,7 +244,7 @@ document.addEventListener("DOMContentLoaded", () => {
         elementos.barras.textContent = barras;
     }
 
-    function renderizarMesas() {
+        function renderizarMesas() {
         if (!mesas.length) {
             elementos.mesas.innerHTML = `
                 <div class="mensaje-sin-resultados">
@@ -264,10 +264,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const esBarra = mesa.tipo === "Barra";
 
-            const icono = esBarra
-                ? "bi-cup-straw"
-                : "bi-grid-3x3-gap";
-
             return `
                 <button
                     type="button"
@@ -275,13 +271,15 @@ document.addEventListener("DOMContentLoaded", () => {
                         ${ocupada ? "ocupada" : ""}
                         ${seleccionada ? "seleccionada" : ""}"
                     data-id-mesa="${Number(mesa.id_mesa)}"
-                    ${ocupada && !seleccionada ? "disabled" : ""}
+                    title="${ocupada
+                        ? "Seleccionar para agregar productos a la cuenta abierta"
+                        : "Abrir una cuenta nueva"}"
                 >
-                    <i class="bi ${icono}"></i>
+                    <i class="bi ${
+                        esBarra ? "bi-cup-straw" : "bi-grid-3x3-gap"
+                    }"></i>
 
-                    <strong>
-                        ${escaparHTML(mesa.nombre_mesa)}
-                    </strong>
+                    <strong>${escaparHTML(mesa.nombre_mesa)}</strong>
 
                     <small>
                         ${Number(mesa.capacidad) || 1}
@@ -291,7 +289,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     </small>
 
                     <small>
-                        ${ocupada ? "Ocupada" : "Disponible"}
+                        ${ocupada ? "Ocupada · Agregar pedido" : "Disponible"}
                     </small>
                 </button>
             `;
@@ -302,52 +300,73 @@ document.addEventListener("DOMContentLoaded", () => {
        SELECCIONAR UBICACION
     ========================================== */
 
-    async function seleccionarMesa(idMesa) {
+        async function seleccionarMesa(idMesa) {
         const mesa = mesas.find(
             elemento => Number(elemento.id_mesa) === Number(idMesa)
         );
 
         if (!mesa) return;
 
-        if (mesa.disponibilidad === "Ocupada") {
-            notificar("Esta ubicación ya tiene una cuenta abierta.", "error");
-            return;
-        }
-
         if (
             ventaActual &&
             detallePedido.length > 0 &&
             Number(ventaActual.id_mesa) !== Number(idMesa)
         ) {
-            notificar(
-                "Primero envía el pedido actual antes de cambiar de ubicación.",
-                "error"
+            const confirmar = confirm(
+                "Tienes otro pedido abierto en esta pantalla. " +
+                "¿Deseas cambiar de ubicación? Los productos ya guardados " +
+                "permanecerán en su cuenta."
             );
-            return;
-        }
 
-        if (
-            ventaActual &&
-            Number(ventaActual.id_mesa) === Number(idMesa)
-        ) {
-            return;
+            if (!confirmar) return;
         }
 
         ubicacionSeleccionada = mesa;
-        ventaActual = null;
-        detallePedido = [];
 
-        elementos.cliente.value = "";
         elementos.ubicacion.textContent = mesa.nombre_mesa;
-        elementos.total.textContent = dinero(0);
+
+        if (mesa.id_venta) {
+            // Recuperar la cuenta existente.
+            ventaActual = {
+                id_venta: Number(mesa.id_venta),
+                id_mesa: Number(mesa.id_mesa),
+                folio: mesa.folio,
+                nombre_mesa: mesa.nombre_mesa,
+                tipo_cuenta: mesa.tipo,
+                cuenta_existente: true
+            };
+
+            elementos.cliente.value = mesa.nombre_cliente || "";
+
+            try {
+                await cargarDetallePedido();
+
+                notificar(
+                    `Cuenta ${mesa.folio} recuperada. Puedes agregar más productos.`,
+                    "exito"
+                );
+
+            } catch (error) {
+                ventaActual = null;
+                detallePedido = [];
+                renderizarPedido();
+                notificar(error.message, "error");
+                return;
+            }
+
+        } else {
+            ventaActual = null;
+            detallePedido = [];
+            elementos.cliente.value = "";
+            renderizarPedido();
+
+            notificar(
+                `${mesa.nombre_mesa} seleccionada. Puedes iniciar un pedido.`,
+                "exito"
+            );
+        }
 
         renderizarMesas();
-        renderizarPedido();
-
-        notificar(
-            `${mesa.nombre_mesa} seleccionada. Agrega los productos del cliente.`,
-            "exito"
-        );
     }
 
     /* ==========================================

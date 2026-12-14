@@ -111,21 +111,20 @@ def api_mesas():
                 m.tipo,
                 m.estado,
 
-                CASE
-                    WHEN EXISTS (
-                        SELECT 1
-                        FROM ventas v
-                        WHERE v.id_mesa = m.id_mesa
-                          AND v.estado = 'Abierta'
-                    )
-                    THEN 'Ocupada'
+                v.id_venta,
+                v.folio,
+                v.nombre_cliente,
 
+                CASE
+                    WHEN v.id_venta IS NOT NULL THEN 'Ocupada'
                     ELSE 'Disponible'
                 END AS disponibilidad
 
             FROM mesas m
 
-            WHERE m.estado = 'Activa'
+            LEFT JOIN ventas v
+                ON v.id_mesa = m.id_mesa
+                AND v.estado = 'Abierta'
 
             ORDER BY
                 CASE
@@ -304,7 +303,11 @@ def abrir_pedido():
         # Comprobar que no exista otra cuenta abierta.
 
         cursor.execute("""
-            SELECT id_venta
+            SELECT 
+                id_venta,
+                folio,
+                nombre_cliente,
+                tipo_cuenta
 
             FROM ventas
 
@@ -318,14 +321,22 @@ def abrir_pedido():
 
         cuenta = cursor.fetchone()
 
+        # si ya existe, reutilizala
+
         if cuenta:
+            conexion.commit()
+            cursor.close()
 
-            conexion.rollback()
-
-            return respuesta_error(
-                "Este lugar ya tiene un pedido abierto.",
-                409
-            )
+            return jsonify({
+                "ok": True,
+                "mensaje": "Se recuperó la cuenta abierta.",
+                "id_venta": cuenta["id_venta"],
+                "folio": cuenta["folio"],
+                "nombre_mesa": mesa["nombre_mesa"],
+                "nombre_cliente": cuenta["nombre_cliente"],
+                "tipo_cuenta": cuenta["tipo_cuenta"],
+                "cuenta_existente": True
+            })
 
         folio = (
             "LC-"
@@ -432,12 +443,10 @@ def agregar_producto():
             FROM ventas
 
             WHERE id_venta = %s
-              AND id_usuario = %s
               AND estado = 'Abierta'
 
             FOR UPDATE
-        """, (id_venta,
-              session["id_usuario"]))
+        """, (id_venta,))
 
         venta = cursor.fetchone()
 
@@ -627,9 +636,8 @@ def consultar_pedido(id_venta):
             FROM ventas v
             LEFT JOIN mesas m ON m.id_mesa = v.id_mesa
             WHERE v.id_venta = %s
-              AND v.id_usuario = %s
               AND v.estado = 'Abierta'
-        """, (id_venta, session["id_usuario"]))
+        """, (id_venta,))
 
         venta = cursor.fetchone()
 
@@ -718,10 +726,9 @@ def actualizar_producto():
             SELECT id_venta
             FROM ventas
             WHERE id_venta = %s
-              AND id_usuario = %s
               AND estado = 'Abierta'
             FOR UPDATE
-        """, (id_venta, session["id_usuario"]))
+        """, (id_venta,))
 
         venta = cursor.fetchone()
 
@@ -847,12 +854,10 @@ def actualizar_cliente():
             UPDATE ventas
             SET nombre_cliente = %s
             WHERE id_venta = %s
-              AND id_usuario = %s
               AND estado = 'Abierta'
         """, (
             nombre_cliente or None,
-            id_venta,
-            session["id_usuario"]
+            id_venta
         ))
 
         if cursor.rowcount == 0:
