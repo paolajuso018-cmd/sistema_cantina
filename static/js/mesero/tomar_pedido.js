@@ -2,10 +2,16 @@
 /* =====================================================
    LA CANTINA - MODULO MESERO
    Pedidos compartidos con el modulo Cajero
+   Confirmacion mediante ventana emergente personalizada
 ===================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
+
     const API = "/mesero/api";
+
+    // ==========================================
+    // ELEMENTOS DEL HTML
+    // ==========================================
 
     const elementos = {
         fecha: document.getElementById("fechaActual"),
@@ -21,8 +27,20 @@ document.addEventListener("DOMContentLoaded", () => {
         ocupadas: document.getElementById("totalOcupadas"),
         barras: document.getElementById("totalBarra"),
         enviar: document.getElementById("btnEnviarPedido"),
-        notificacion: document.getElementById("notificacionMesero")
+        notificacion: document.getElementById("notificacionMesero"),
+
+        // Elementos del modal
+        modal: document.getElementById("modalConfirmarPedido"),
+        modalUbicacion: document.getElementById("modalUbicacionPedido"),
+        modalTotal: document.getElementById("modalTotalPedido"),
+        cerrarModal: document.getElementById("cerrarModalPedido"),
+        cancelarModal: document.getElementById("cancelarEnvioPedido"),
+        confirmarModal: document.getElementById("confirmarEnvioPedido")
     };
+
+    // ==========================================
+    // VARIABLES
+    // ==========================================
 
     let mesas = [];
     let productos = [];
@@ -36,9 +54,48 @@ document.addEventListener("DOMContentLoaded", () => {
     let textoBusqueda = "";
     let procesando = false;
 
-    /* ==========================================
-       FUNCIONES GENERALES
-    ========================================== */
+    // ==========================================
+    // VALIDAR ELEMENTOS PRINCIPALES
+    // ==========================================
+
+    const elementosObligatorios = [
+        "mesas",
+        "productos",
+        "categorias",
+        "buscar",
+        "pedido",
+        "ubicacion",
+        "cliente",
+        "total",
+        "enviar"
+    ];
+
+    for (const nombre of elementosObligatorios) {
+        if (!elementos[nombre]) {
+            console.error(
+                `No se encontró el elemento HTML: ${nombre}`
+            );
+            return;
+        }
+    }
+
+    if (
+        !elementos.modal ||
+        !elementos.modalUbicacion ||
+        !elementos.modalTotal ||
+        !elementos.cerrarModal ||
+        !elementos.cancelarModal ||
+        !elementos.confirmarModal
+    ) {
+        console.error(
+            "No se encontraron todos los elementos del modal de confirmación."
+        );
+        return;
+    }
+
+    // ==========================================
+    // FUNCIONES GENERALES
+    // ==========================================
 
     function escaparHTML(valor) {
         return String(valor ?? "").replace(/[&<>"']/g, caracter => ({
@@ -58,6 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function notificar(mensaje, tipo = "normal") {
+
         const caja = elementos.notificacion;
 
         if (!caja) {
@@ -84,6 +142,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function consultar(url, opciones = {}) {
+
         const respuesta = await fetch(url, {
             credentials: "same-origin",
             ...opciones,
@@ -100,12 +159,20 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             datos = await respuesta.json();
         } catch {
-            throw new Error("El servidor devolvió una respuesta no válida.");
+            throw new Error(
+                "El servidor devolvió una respuesta no válida."
+            );
         }
 
-        if (!respuesta.ok || datos.ok === false) {
+        if (
+            !respuesta.ok ||
+            datos.ok === false ||
+            datos.success === false
+        ) {
             throw new Error(
-                datos.mensaje || "No fue posible completar la operación."
+                datos.mensaje ||
+                datos.message ||
+                "No fue posible completar la operación."
             );
         }
 
@@ -119,7 +186,12 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // ==========================================
+    // FECHA ACTUAL
+    // ==========================================
+
     function fechaActual() {
+
         if (!elementos.fecha) return;
 
         elementos.fecha.textContent =
@@ -131,11 +203,12 @@ document.addEventListener("DOMContentLoaded", () => {
             }).format(new Date());
     }
 
-    /* ==========================================
-       RUTAS DE IMAGENES
-    ========================================== */
+    // ==========================================
+    // RUTAS DE IMAGENES
+    // ==========================================
 
     function obtenerRutaImagen(imagen) {
+
         if (!imagen) return "";
 
         let ruta = String(imagen).trim();
@@ -147,28 +220,29 @@ document.addEventListener("DOMContentLoaded", () => {
             return ruta;
         }
 
-        // Ruta absoluta ya guardada.
+        // Ruta absoluta.
         if (ruta.startsWith("/")) {
             return ruta;
         }
 
-        ruta = ruta.replaceAll("\\", "/");
+        ruta = ruta.replace(/\\/g, "/");
 
-        // Si la base guarda static/img/...
+        // Ruta static/img/...
         if (ruta.startsWith("static/")) {
             return "/" + ruta;
         }
 
-        // Si guarda img/...
+        // Ruta img/...
         if (ruta.startsWith("img/")) {
             return "/static/" + ruta;
         }
 
-        // Si guarda solamente el nombre del archivo.
+        // Solamente nombre de archivo.
         return "/static/img/" + ruta;
     }
 
     function imagenProducto(producto) {
+
         const ruta = obtenerRutaImagen(producto.imagen);
 
         if (!ruta) {
@@ -195,11 +269,12 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
     }
 
-    /* ==========================================
-       CARGAR MESAS Y LUGARES DE BARRA
-    ========================================== */
+    // ==========================================
+    // CARGAR MESAS Y LUGARES DE BARRA
+    // ==========================================
 
     async function cargarMesas() {
+
         elementos.mesas.innerHTML = `
             <div class="mensaje-cargando">
                 <i class="bi bi-arrow-repeat"></i>
@@ -208,6 +283,7 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
 
         try {
+
             const datos = await consultar(`${API}/mesas`);
 
             mesas = datos.mesas || [];
@@ -216,6 +292,7 @@ document.addEventListener("DOMContentLoaded", () => {
             actualizarResumenMesas();
 
         } catch (error) {
+
             elementos.mesas.innerHTML = `
                 <div class="mensaje-sin-resultados">
                     ${escaparHTML(error.message)}
@@ -227,6 +304,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function actualizarResumenMesas() {
+
         const disponibles = mesas.filter(
             mesa => mesa.disponibilidad === "Disponible"
         ).length;
@@ -239,30 +317,48 @@ document.addEventListener("DOMContentLoaded", () => {
             mesa => mesa.tipo === "Barra"
         ).length;
 
-        elementos.disponibles.textContent = disponibles;
-        elementos.ocupadas.textContent = ocupadas;
-        elementos.barras.textContent = barras;
+        if (elementos.disponibles) {
+            elementos.disponibles.textContent = disponibles;
+        }
+
+        if (elementos.ocupadas) {
+            elementos.ocupadas.textContent = ocupadas;
+        }
+
+        if (elementos.barras) {
+            elementos.barras.textContent = barras;
+        }
     }
 
-        function renderizarMesas() {
+    // ==========================================
+    // MOSTRAR MESAS
+    // ==========================================
+
+    function renderizarMesas() {
+
         if (!mesas.length) {
+
             elementos.mesas.innerHTML = `
                 <div class="mensaje-sin-resultados">
                     No hay ubicaciones activas.
                 </div>
             `;
+
             return;
         }
 
         elementos.mesas.innerHTML = mesas.map(mesa => {
-            const ocupada = mesa.disponibilidad === "Ocupada";
+
+            const ocupada =
+                mesa.disponibilidad === "Ocupada";
 
             const seleccionada =
                 ubicacionSeleccionada &&
                 Number(ubicacionSeleccionada.id_mesa) ===
                 Number(mesa.id_mesa);
 
-            const esBarra = mesa.tipo === "Barra";
+            const esBarra =
+                String(mesa.tipo).toLowerCase() === "barra";
 
             return `
                 <button
@@ -272,14 +368,19 @@ document.addEventListener("DOMContentLoaded", () => {
                         ${seleccionada ? "seleccionada" : ""}"
                     data-id-mesa="${Number(mesa.id_mesa)}"
                     title="${ocupada
-                        ? "Seleccionar para agregar productos a la cuenta abierta"
+                        ? "Agregar productos a la cuenta abierta"
                         : "Abrir una cuenta nueva"}"
                 >
+
                     <i class="bi ${
-                        esBarra ? "bi-cup-straw" : "bi-grid-3x3-gap"
+                        esBarra
+                            ? "bi-cup-straw"
+                            : "bi-grid-3x3-gap"
                     }"></i>
 
-                    <strong>${escaparHTML(mesa.nombre_mesa)}</strong>
+                    <strong>
+                        ${escaparHTML(mesa.nombre_mesa)}
+                    </strong>
 
                     <small>
                         ${Number(mesa.capacidad) || 1}
@@ -289,20 +390,26 @@ document.addEventListener("DOMContentLoaded", () => {
                     </small>
 
                     <small>
-                        ${ocupada ? "Ocupada · Agregar pedido" : "Disponible"}
+                        ${ocupada
+                            ? "Ocupada · Agregar pedido"
+                            : "Disponible"}
                     </small>
+
                 </button>
             `;
+
         }).join("");
     }
 
-    /* ==========================================
-       SELECCIONAR UBICACION
-    ========================================== */
+    // ==========================================
+    // SELECCIONAR UBICACION
+    // ==========================================
 
-        async function seleccionarMesa(idMesa) {
+    async function seleccionarMesa(idMesa) {
+
         const mesa = mesas.find(
-            elemento => Number(elemento.id_mesa) === Number(idMesa)
+            elemento =>
+                Number(elemento.id_mesa) === Number(idMesa)
         );
 
         if (!mesa) return;
@@ -312,13 +419,14 @@ document.addEventListener("DOMContentLoaded", () => {
             detallePedido.length > 0 &&
             Number(ventaActual.id_mesa) !== Number(idMesa)
         ) {
-            const confirmar = confirm(
+
+            const cambiar = confirm(
                 "Tienes otro pedido abierto en esta pantalla. " +
-                "¿Deseas cambiar de ubicación? Los productos ya guardados " +
-                "permanecerán en su cuenta."
+                "¿Deseas cambiar de ubicación? " +
+                "Los productos ya guardados permanecerán en su cuenta."
             );
 
-            if (!confirmar) return;
+            if (!cambiar) return;
         }
 
         ubicacionSeleccionada = mesa;
@@ -326,7 +434,8 @@ document.addEventListener("DOMContentLoaded", () => {
         elementos.ubicacion.textContent = mesa.nombre_mesa;
 
         if (mesa.id_venta) {
-            // Recuperar la cuenta existente.
+
+            // Recuperar cuenta existente.
             ventaActual = {
                 id_venta: Number(mesa.id_venta),
                 id_mesa: Number(mesa.id_mesa),
@@ -336,28 +445,37 @@ document.addEventListener("DOMContentLoaded", () => {
                 cuenta_existente: true
             };
 
-            elementos.cliente.value = mesa.nombre_cliente || "";
+            elementos.cliente.value =
+                mesa.nombre_cliente || "";
 
             try {
+
                 await cargarDetallePedido();
 
                 notificar(
-                    `Cuenta ${mesa.folio} recuperada. Puedes agregar más productos.`,
+                    `Cuenta ${mesa.folio || ""} recuperada. Puedes agregar más productos.`,
                     "exito"
                 );
 
             } catch (error) {
+
                 ventaActual = null;
                 detallePedido = [];
+
                 renderizarPedido();
+
                 notificar(error.message, "error");
+
                 return;
             }
 
         } else {
+
             ventaActual = null;
             detallePedido = [];
+
             elementos.cliente.value = "";
+
             renderizarPedido();
 
             notificar(
@@ -369,38 +487,51 @@ document.addEventListener("DOMContentLoaded", () => {
         renderizarMesas();
     }
 
-    /* ==========================================
-       ABRIR CUENTA CUANDO SE AGREGA EL PRIMER
-       PRODUCTO
-    ========================================== */
+    // ==========================================
+    // ABRIR O RECUPERAR CUENTA
+    // ==========================================
 
     async function asegurarVentaAbierta() {
-        if (ventaActual) return ventaActual;
 
-        if (!ubicacionSeleccionada) {
-            throw new Error("Primero selecciona una mesa o lugar de barra.");
+        if (ventaActual) {
+            return ventaActual;
         }
 
-        const datos = await enviarJSON(`${API}/abrir-pedido`, {
-            id_mesa: ubicacionSeleccionada.id_mesa
-        });
+        if (!ubicacionSeleccionada) {
+            throw new Error(
+                "Primero selecciona una mesa o lugar de barra."
+            );
+        }
+
+        const datos = await enviarJSON(
+            `${API}/abrir-pedido`,
+            {
+                id_mesa: ubicacionSeleccionada.id_mesa
+            }
+        );
 
         ventaActual = {
             id_venta: datos.id_venta,
             id_mesa: ubicacionSeleccionada.id_mesa,
             folio: datos.folio,
-            nombre_mesa: datos.nombre_mesa,
-            tipo_cuenta: datos.tipo_cuenta
+            nombre_mesa:
+                datos.nombre_mesa ||
+                ubicacionSeleccionada.nombre_mesa,
+            tipo_cuenta:
+                datos.tipo_cuenta ||
+                ubicacionSeleccionada.tipo,
+            cuenta_existente: datos.cuenta_existente || false
         };
 
         return ventaActual;
     }
 
-    /* ==========================================
-       CARGAR PRODUCTOS
-    ========================================== */
+    // ==========================================
+    // CARGAR PRODUCTOS
+    // ==========================================
 
     async function cargarProductos() {
+
         elementos.productos.innerHTML = `
             <div class="mensaje-cargando">
                 Cargando productos...
@@ -408,6 +539,7 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
 
         try {
+
             const datos = await consultar(`${API}/productos`);
 
             productos = datos.productos || [];
@@ -417,6 +549,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderizarProductos();
 
         } catch (error) {
+
             elementos.productos.innerHTML = `
                 <div class="mensaje-sin-resultados">
                     ${escaparHTML(error.message)}
@@ -427,95 +560,124 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    /* ==========================================
-       CATEGORIAS
-    ========================================== */
+    // ==========================================
+    // CATEGORIAS
+    // ==========================================
 
     function renderizarCategorias() {
-        const botones = [{
-            id_categoria: "todas",
-            nombre: "Todos"
-        }, ...categorias];
 
-        elementos.categorias.innerHTML = botones.map(categoria => {
-            const activa =
-                String(categoriaActiva) === String(categoria.id_categoria);
+        const botones = [
+            {
+                id_categoria: "todas",
+                nombre: "Todos"
+            },
+            ...categorias
+        ];
 
-            return `
-                <button
-                    type="button"
-                    class="categoria-btn ${activa ? "activa" : ""}"
-                    data-categoria="${escaparHTML(categoria.id_categoria)}"
-                >
-                    ${escaparHTML(categoria.nombre)}
-                </button>
-            `;
-        }).join("");
+        elementos.categorias.innerHTML =
+            botones.map(categoria => {
+
+                const activa =
+                    String(categoriaActiva) ===
+                    String(categoria.id_categoria);
+
+                return `
+                    <button
+                        type="button"
+                        class="categoria-btn ${activa ? "activa" : ""}"
+                        data-categoria="${escaparHTML(categoria.id_categoria)}"
+                    >
+                        ${escaparHTML(categoria.nombre)}
+                    </button>
+                `;
+
+            }).join("");
     }
 
-    /* ==========================================
-       PRODUCTOS
-    ========================================== */
+    // ==========================================
+    // MOSTRAR PRODUCTOS
+    // ==========================================
 
     function renderizarProductos() {
+
         const filtrados = productos.filter(producto => {
+
             const coincideCategoria =
                 categoriaActiva === "todas" ||
-                String(producto.id_categoria) === String(categoriaActiva);
+                String(producto.id_categoria) ===
+                String(categoriaActiva);
 
             const busqueda = textoBusqueda.toLowerCase();
 
             const coincideBusqueda =
-                String(producto.nombre || "").toLowerCase().includes(busqueda) ||
-                String(producto.codigo || "").toLowerCase().includes(busqueda) ||
-                String(producto.categoria || "").toLowerCase().includes(busqueda);
+                String(producto.nombre || "")
+                    .toLowerCase()
+                    .includes(busqueda) ||
+
+                String(producto.codigo || "")
+                    .toLowerCase()
+                    .includes(busqueda) ||
+
+                String(producto.categoria || "")
+                    .toLowerCase()
+                    .includes(busqueda);
 
             return coincideCategoria && coincideBusqueda;
         });
 
         if (!filtrados.length) {
+
             elementos.productos.innerHTML = `
                 <div class="mensaje-sin-resultados">
                     No se encontraron productos.
                 </div>
             `;
+
             return;
         }
 
-        elementos.productos.innerHTML = filtrados.map(producto => `
-            <article class="producto-card">
+        elementos.productos.innerHTML =
+            filtrados.map(producto => `
 
-                ${imagenProducto(producto)}
+                <article class="producto-card">
 
-                <h3>${escaparHTML(producto.nombre)}</h3>
+                    ${imagenProducto(producto)}
 
-                <p class="producto-categoria">
-                    ${escaparHTML(producto.categoria || "Sin categoría")}
-                </p>
+                    <h3>
+                        ${escaparHTML(producto.nombre)}
+                    </h3>
 
-                <p class="producto-precio">
-                    ${dinero(producto.precio_venta)}
-                </p>
+                    <p class="producto-categoria">
+                        ${escaparHTML(
+                            producto.categoria || "Sin categoría"
+                        )}
+                    </p>
 
-                <button
-                    type="button"
-                    class="btn-agregar-producto"
-                    data-id-producto="${Number(producto.id_producto)}"
-                    ${procesando ? "disabled" : ""}
-                >
-                    <i class="bi bi-plus-lg"></i>
-                    Agregar
-                </button>
+                    <p class="producto-precio">
+                        ${dinero(producto.precio_venta)}
+                    </p>
 
-            </article>
-        `).join("");
+                    <button
+                        type="button"
+                        class="btn-agregar-producto"
+                        data-id-producto="${Number(producto.id_producto)}"
+                        ${procesando ? "disabled" : ""}
+                    >
+                        <i class="bi bi-plus-lg"></i>
+                        Agregar
+                    </button>
+
+                </article>
+
+            `).join("");
     }
 
-    /* ==========================================
-       AGREGAR PRODUCTO A MYSQL
-    ========================================== */
+    // ==========================================
+    // AGREGAR PRODUCTO A MYSQL
+    // ==========================================
 
     async function agregarProducto(idProducto) {
+
         if (procesando) return;
 
         const producto = productos.find(
@@ -528,7 +690,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (!ubicacionSeleccionada) {
-            notificar("Selecciona una mesa o lugar de barra.", "error");
+            notificar(
+                "Selecciona una mesa o lugar de barra.",
+                "error"
+            );
             return;
         }
 
@@ -536,13 +701,17 @@ document.addEventListener("DOMContentLoaded", () => {
         renderizarProductos();
 
         try {
+
             const venta = await asegurarVentaAbierta();
 
-            await enviarJSON(`${API}/agregar-producto`, {
-                id_venta: venta.id_venta,
-                id_producto: producto.id_producto,
-                cantidad: 1
-            });
+            await enviarJSON(
+                `${API}/agregar-producto`,
+                {
+                    id_venta: venta.id_venta,
+                    id_producto: producto.id_producto,
+                    cantidad: 1
+                }
+            );
 
             await cargarDetallePedido();
 
@@ -552,18 +721,22 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
         } catch (error) {
+
             notificar(error.message, "error");
+
         } finally {
+
             procesando = false;
             renderizarProductos();
         }
     }
 
-    /* ==========================================
-       CONSULTAR PEDIDO GUARDADO
-    ========================================== */
+    // ==========================================
+    // CONSULTAR PEDIDO GUARDADO
+    // ==========================================
 
     async function cargarDetallePedido() {
+
         if (!ventaActual) {
             detallePedido = [];
             renderizarPedido();
@@ -576,7 +749,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         ventaActual = {
             ...ventaActual,
-            ...datos.venta
+            ...(datos.venta || {})
         };
 
         detallePedido = datos.productos || [];
@@ -584,12 +757,14 @@ document.addEventListener("DOMContentLoaded", () => {
         renderizarPedido();
     }
 
-    /* ==========================================
-       MOSTRAR CARRITO
-    ========================================== */
+    // ==========================================
+    // MOSTRAR CARRITO
+    // ==========================================
 
     function renderizarPedido() {
+
         if (!detallePedido.length) {
+
             elementos.pedido.innerHTML = `
                 <div class="pedido-vacio">
                     <i class="bi bi-basket3"></i>
@@ -600,59 +775,70 @@ document.addEventListener("DOMContentLoaded", () => {
 
             elementos.total.textContent = dinero(0);
             elementos.enviar.disabled = true;
+
             return;
         }
 
-        elementos.pedido.innerHTML = detallePedido.map(detalle => `
-            <div class="pedido-item">
+        elementos.pedido.innerHTML =
+            detallePedido.map(detalle => `
 
-                <div class="pedido-item-info">
-                    <strong>${escaparHTML(detalle.nombre)}</strong>
+                <div class="pedido-item">
 
-                    <small>
-                        ${dinero(detalle.precio_unitario)} c/u
-                    </small>
+                    <div class="pedido-item-info">
 
-                    <small>
-                        Subtotal:
-                        ${dinero(detalle.subtotal)}
-                    </small>
+                        <strong>
+                            ${escaparHTML(detalle.nombre)}
+                        </strong>
+
+                        <small>
+                            ${dinero(detalle.precio_unitario)} c/u
+                        </small>
+
+                        <small>
+                            Subtotal: ${dinero(detalle.subtotal)}
+                        </small>
+
+                    </div>
+
+                    <div class="pedido-item-controles">
+
+                        <button
+                            type="button"
+                            data-accion="menos"
+                            data-id-producto="${Number(detalle.id_producto)}"
+                            aria-label="Disminuir cantidad"
+                        >−</button>
+
+                        <span>
+                            ${Number(detalle.cantidad)}
+                        </span>
+
+                        <button
+                            type="button"
+                            data-accion="mas"
+                            data-id-producto="${Number(detalle.id_producto)}"
+                            aria-label="Aumentar cantidad"
+                        >+</button>
+
+                        <button
+                            type="button"
+                            class="btn-eliminar-producto"
+                            data-accion="eliminar"
+                            data-id-producto="${Number(detalle.id_producto)}"
+                            aria-label="Eliminar producto"
+                        >
+                            <i class="bi bi-trash"></i>
+                        </button>
+
+                    </div>
+
                 </div>
 
-                <div class="pedido-item-controles">
-
-                    <button
-                        type="button"
-                        data-accion="menos"
-                        data-id-producto="${Number(detalle.id_producto)}"
-                        aria-label="Disminuir cantidad"
-                    >−</button>
-
-                    <span>${Number(detalle.cantidad)}</span>
-
-                    <button
-                        type="button"
-                        data-accion="mas"
-                        data-id-producto="${Number(detalle.id_producto)}"
-                        aria-label="Aumentar cantidad"
-                    >+</button>
-
-                    <button
-                        type="button"
-                        class="btn-eliminar-producto"
-                        data-accion="eliminar"
-                        data-id-producto="${Number(detalle.id_producto)}"
-                        aria-label="Eliminar producto"
-                    >
-                        <i class="bi bi-trash"></i>
-                    </button>
-
-                </div>
-            </div>
-        `).join("");
+            `).join("");
 
         const total = detallePedido.reduce(
-            (suma, detalle) => suma + Number(detalle.subtotal || 0),
+            (suma, detalle) =>
+                suma + Number(detalle.subtotal || 0),
             0
         );
 
@@ -660,120 +846,232 @@ document.addEventListener("DOMContentLoaded", () => {
         elementos.enviar.disabled = false;
     }
 
-    /* ==========================================
-       CAMBIAR CANTIDADES O ELIMINAR
-    ========================================== */
+    // ==========================================
+    // CAMBIAR CANTIDADES O ELIMINAR
+    // ==========================================
 
     async function actualizarCantidad(idProducto, cantidad) {
+
         if (!ventaActual || procesando) return;
 
         procesando = true;
 
         try {
-            await enviarJSON(`${API}/actualizar-producto`, {
-                id_venta: ventaActual.id_venta,
-                id_producto: idProducto,
-                cantidad: cantidad
-            });
+
+            await enviarJSON(
+                `${API}/actualizar-producto`,
+                {
+                    id_venta: ventaActual.id_venta,
+                    id_producto: idProducto,
+                    cantidad: cantidad
+                }
+            );
 
             await cargarDetallePedido();
 
+            notificar(
+                cantidad === 0
+                    ? "Producto eliminado del pedido."
+                    : "Cantidad actualizada.",
+                "exito"
+            );
+
         } catch (error) {
+
             notificar(error.message, "error");
+
         } finally {
+
             procesando = false;
         }
     }
 
-    /* ==========================================
-       GUARDAR NOMBRE DEL CLIENTE
-    ========================================== */
+    // ==========================================
+    // GUARDAR NOMBRE DEL CLIENTE
+    // ==========================================
 
     async function guardarCliente() {
+
         if (!ventaActual) {
-            throw new Error("Agrega al menos un producto al pedido.");
+            throw new Error(
+                "Agrega al menos un producto al pedido."
+            );
         }
 
         const nombre = elementos.cliente.value.trim();
 
-        await enviarJSON(`${API}/cliente`, {
-            id_venta: ventaActual.id_venta,
-            nombre_cliente: nombre
-        });
+        await enviarJSON(
+            `${API}/cliente`,
+            {
+                id_venta: ventaActual.id_venta,
+                nombre_cliente: nombre
+            }
+        );
     }
 
-    /* ==========================================
-       ENVIAR PEDIDO AL CAJERO
-    ========================================== */
+    // ==========================================
+    // MODAL DE CONFIRMACION
+    // ==========================================
 
-    async function enviarPedido() {
-        if (procesando) return;
+    function abrirModalPedido() {
 
         if (!ubicacionSeleccionada || !ventaActual) {
-            notificar("Primero selecciona una ubicación y agrega productos.", "error");
+
+            notificar(
+                "Primero selecciona una ubicación y agrega productos.",
+                "error"
+            );
+
             return;
         }
 
         if (!detallePedido.length) {
-            notificar("No puedes enviar un pedido vacío.", "error");
+
+            notificar(
+                "No puedes enviar un pedido vacío.",
+                "error"
+            );
+
             return;
         }
 
-        const confirmar = confirm(
-            "¿Deseas enviar este pedido? " +
-            "La cuenta quedará abierta para que el Cajero pueda cobrarla."
+        const total = detallePedido.reduce(
+            (suma, detalle) =>
+                suma + Number(detalle.subtotal || 0),
+            0
         );
 
-        if (!confirmar) return;
+        elementos.modalUbicacion.textContent =
+            ubicacionSeleccionada.nombre_mesa;
 
-        procesando = true;
-        elementos.enviar.disabled = true;
+        elementos.modalTotal.textContent = dinero(total);
 
-        try {
-            await guardarCliente();
+        elementos.modal.classList.add("activo");
 
-            // Confirmar que el pedido sigue guardado en MySQL.
-            await cargarDetallePedido();
+        document.body.style.overflow = "hidden";
+    }
+
+    function cerrarModalPedido() {
+
+        if (procesando) return;
+
+        elementos.modal.classList.remove("activo");
+
+        document.body.style.overflow = "";
+    }
+
+    // ==========================================
+    // CONFIRMAR ENVIO DEL PEDIDO
+    // ==========================================
+
+    async function confirmarPedido() {
+
+        if (procesando) return;
+
+        if (!ventaActual || !detallePedido.length) {
 
             notificar(
-                `Pedido ${ventaActual.folio} registrado. ` +
-                "Ya está disponible en las cuentas abiertas del Cajero.",
+                "No hay un pedido válido para enviar.",
+                "error"
+            );
+
+            cerrarModalForzado();
+            return;
+        }
+
+        procesando = true;
+
+        elementos.confirmarModal.disabled = true;
+        elementos.cancelarModal.disabled = true;
+        elementos.cerrarModal.disabled = true;
+
+        elementos.confirmarModal.innerHTML = `
+            <i class="bi bi-arrow-repeat"></i>
+            Enviando...
+        `;
+
+        try {
+
+            // Guardar el nombre del cliente.
+            await guardarCliente();
+
+            // Verificar que el pedido continúe guardado.
+            await cargarDetallePedido();
+
+            // Cerrar la ventana.
+            cerrarModalForzado();
+
+            notificar(
+                `Pedido ${ventaActual.folio || ""} registrado correctamente. ` +
+                "La cuenta permanece abierta y está disponible para el Cajero.",
                 "exito"
             );
 
-            // La cuenta sigue abierta. No se crea otra venta.
-            // El Cajero la verá al actualizar sus cuentas.
+            // Actualizar el estado de las mesas.
             await cargarMesas();
 
         } catch (error) {
+
             notificar(error.message, "error");
+
         } finally {
+
             procesando = false;
+
+            elementos.confirmarModal.disabled = false;
+            elementos.cancelarModal.disabled = false;
+            elementos.cerrarModal.disabled = false;
+
+            elementos.confirmarModal.innerHTML = `
+                <i class="bi bi-send-fill"></i>
+                Enviar pedido
+            `;
+
             elementos.enviar.disabled = detallePedido.length === 0;
         }
     }
 
-    /* ==========================================
-       EVENTOS
-    ========================================== */
+    // Cierre interno del modal durante el envío.
+    function cerrarModalForzado() {
+
+        elementos.modal.classList.remove("activo");
+        document.body.style.overflow = "";
+    }
+
+    // ==========================================
+    // EVENTOS DE MESAS
+    // ==========================================
 
     elementos.mesas.addEventListener("click", evento => {
+
         const boton = evento.target.closest("[data-id-mesa]");
 
-        if (!boton || boton.disabled) return;
+        if (!boton) return;
 
         seleccionarMesa(Number(boton.dataset.idMesa));
     });
 
+    // ==========================================
+    // EVENTOS DE PRODUCTOS
+    // ==========================================
+
     elementos.productos.addEventListener("click", evento => {
+
         const boton = evento.target.closest("[data-id-producto]");
 
         if (!boton) return;
 
-        agregarProducto(Number(boton.dataset.idProducto));
+        agregarProducto(
+            Number(boton.dataset.idProducto)
+        );
     });
 
+    // ==========================================
+    // EVENTOS DE CATEGORIAS
+    // ==========================================
+
     elementos.categorias.addEventListener("click", evento => {
+
         const boton = evento.target.closest("[data-categoria]");
 
         if (!boton) return;
@@ -784,17 +1082,29 @@ document.addEventListener("DOMContentLoaded", () => {
         renderizarProductos();
     });
 
+    // ==========================================
+    // BUSQUEDA
+    // ==========================================
+
     elementos.buscar.addEventListener("input", evento => {
+
         textoBusqueda = evento.target.value.trim();
+
         renderizarProductos();
     });
 
+    // ==========================================
+    // EVENTOS DEL CARRITO
+    // ==========================================
+
     elementos.pedido.addEventListener("click", evento => {
+
         const boton = evento.target.closest("[data-accion]");
 
         if (!boton) return;
 
         const idProducto = Number(boton.dataset.idProducto);
+
         const detalle = detallePedido.find(
             item => Number(item.id_producto) === idProducto
         );
@@ -814,14 +1124,61 @@ document.addEventListener("DOMContentLoaded", () => {
         actualizarCantidad(idProducto, cantidad);
     });
 
-    elementos.enviar.addEventListener("click", enviarPedido);
+    // ==========================================
+    // EVENTOS DEL MODAL
+    // ==========================================
 
-    /* ==========================================
-       INICIAR MODULO
-    ========================================== */
+    // Abrir modal de confirmación.
+    elementos.enviar.addEventListener(
+        "click",
+        abrirModalPedido
+    );
+
+    // Confirmar envío.
+    elementos.confirmarModal.addEventListener(
+        "click",
+        confirmarPedido
+    );
+
+    // Cancelar.
+    elementos.cancelarModal.addEventListener(
+        "click",
+        cerrarModalPedido
+    );
+
+    // Cerrar con X.
+    elementos.cerrarModal.addEventListener(
+        "click",
+        cerrarModalPedido
+    );
+
+    // Cerrar al pulsar fuera de la ventana.
+    elementos.modal.addEventListener("click", evento => {
+
+        if (evento.target === elementos.modal) {
+            cerrarModalPedido();
+        }
+    });
+
+    // Cerrar con Escape.
+    document.addEventListener("keydown", evento => {
+
+        if (
+            evento.key === "Escape" &&
+            elementos.modal.classList.contains("activo")
+        ) {
+            cerrarModalPedido();
+        }
+    });
+
+    // ==========================================
+    // INICIALIZAR MODULO
+    // ==========================================
 
     async function iniciar() {
+
         fechaActual();
+
         renderizarPedido();
 
         await Promise.all([
@@ -831,4 +1188,5 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     iniciar();
+
 });

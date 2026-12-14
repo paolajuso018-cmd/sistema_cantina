@@ -180,6 +180,84 @@
 <!-- NOTIFICACIONES -->
 <div id="notificacionMesero" class="notificacion-mesero"></div>
 
+
+<!-- MODAL CONFIRMAR ENVIO DE PEDIDO -->
+<div class="modal-confirmacion-mesero" id="modalConfirmarPedido">
+
+    <div class="modal-confirmacion-contenido">
+
+        <div class="modal-confirmacion-header">
+            <h2>
+                <i class="bi bi-send-check-fill"></i>
+                Enviar pedido
+            </h2>
+
+            <button
+                type="button"
+                class="modal-cerrar"
+                id="cerrarModalPedido"
+                aria-label="Cerrar"
+            >
+                &times;
+            </button>
+        </div>
+
+        <div class="modal-confirmacion-body">
+
+            <div class="modal-icono-advertencia">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+
+            <h3>¿Estás seguro?</h3>
+
+            <p>
+                ¿Deseas enviar este pedido?
+            </p>
+
+            <p class="modal-texto-secundario">
+                La cuenta permanecerá abierta y estará disponible
+                para que el Cajero pueda realizar el cobro.
+            </p>
+
+            <div class="modal-datos-pedido">
+                <span>Ubicación:</span>
+                <strong id="modalUbicacionPedido">-</strong>
+            </div>
+
+            <div class="modal-datos-pedido">
+                <span>Total del pedido:</span>
+                <strong id="modalTotalPedido">$0.00</strong>
+            </div>
+
+        </div>
+
+        <div class="modal-confirmacion-footer">
+
+            <button
+                type="button"
+                class="btn-modal-cancelar"
+                id="cancelarEnvioPedido"
+            >
+                <i class="bi bi-x-lg"></i>
+                Cancelar
+            </button>
+
+            <button
+                type="button"
+                class="btn-modal-confirmar"
+                id="confirmarEnvioPedido"
+            >
+                <i class="bi bi-send-fill"></i>
+                Enviar pedido
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
 {% endblock %}
 
 {% block scripts %}

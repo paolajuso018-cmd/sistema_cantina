@@ -881,3 +881,281 @@
         max-width: none;
     }
 }
+
+/* ==========================================
+   MODAL CONFIRMACION - MESERO
+   Diseño La Cantina
+========================================== */
+
+.modal-confirmacion-mesero {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+
+    display: none;
+    justify-content: center;
+    align-items: center;
+
+    padding: 20px;
+
+    background: rgba(25, 12, 12, .48);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+.modal-confirmacion-mesero.activo {
+    display: flex;
+    animation: aparecerModalMesero .25s ease;
+}
+
+.modal-confirmacion-contenido {
+    width: 100%;
+    max-width: 470px;
+
+    overflow: hidden;
+
+    background: #fff3df;
+    border: 1px solid #e4c995;
+    border-radius: 20px;
+
+    box-shadow: 0 15px 50px rgba(0, 0, 0, .25);
+
+    animation: subirModalMesero .25s ease;
+}
+
+/* ENCABEZADO */
+
+.modal-confirmacion-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 19px 24px;
+
+    background: linear-gradient(
+        135deg,
+        #8a0b1c,
+        #590713
+    );
+
+    color: white;
+}
+
+.modal-confirmacion-header h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin: 0;
+
+    color: white;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.modal-confirmacion-header h2 i {
+    font-size: 23px;
+    color: #fff;
+}
+
+.modal-cerrar {
+    background: transparent;
+    border: none;
+
+    color: white;
+    font-size: 30px;
+    line-height: 1;
+
+    cursor: pointer;
+    transition: .2s;
+}
+
+.modal-cerrar:hover {
+    color: #f5cc72;
+    transform: scale(1.12);
+}
+
+/* CUERPO */
+
+.modal-confirmacion-body {
+    padding: 29px 28px 22px;
+    text-align: center;
+}
+
+.modal-icono-advertencia {
+    width: 75px;
+    height: 75px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin: 0 auto 17px;
+
+    border-radius: 50%;
+    background: #f7e6c6;
+
+    color: #c28a20;
+    font-size: 35px;
+}
+
+.modal-confirmacion-body h3 {
+    margin: 0 0 12px;
+
+    color: #74101b;
+    font-size: 23px;
+    font-weight: 800;
+}
+
+.modal-confirmacion-body p {
+    margin: 0 0 8px;
+
+    color: #49261e;
+    font-size: 14px;
+}
+
+.modal-confirmacion-body .modal-texto-secundario {
+    max-width: 365px;
+
+    margin: 0 auto 20px;
+
+    color: #806d5c;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* DATOS DEL PEDIDO */
+
+.modal-datos-pedido {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 11px 13px;
+    margin-top: 8px;
+
+    background: rgba(255, 255, 255, .65);
+    border: 1px solid #ead8b9;
+    border-radius: 8px;
+
+    font-size: 12px;
+    text-align: left;
+}
+
+.modal-datos-pedido span {
+    color: #806d5c;
+}
+
+.modal-datos-pedido strong {
+    color: #74101b;
+    text-align: right;
+}
+
+/* BOTONES */
+
+.modal-confirmacion-footer {
+    display: flex;
+    gap: 13px;
+
+    padding: 0 27px 25px;
+}
+
+.btn-modal-cancelar,
+.btn-modal-confirmar {
+    flex: 1;
+
+    min-height: 48px;
+    padding: 11px 14px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    border-radius: 10px;
+
+    font-size: 13px;
+    font-weight: 800;
+
+    cursor: pointer;
+    transition: .2s;
+}
+
+.btn-modal-cancelar {
+    color: #791421;
+    background: transparent;
+    border: 1px solid #791421;
+}
+
+.btn-modal-cancelar:hover {
+    background: #f5e3cf;
+}
+
+.btn-modal-confirmar {
+    color: white;
+    background: #a71929;
+    border: 1px solid #a71929;
+}
+
+.btn-modal-confirmar:hover:not(:disabled) {
+    background: #790c1a;
+}
+
+.btn-modal-confirmar:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+
+/* ANIMACIONES */
+
+@keyframes aparecerModalMesero {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes subirModalMesero {
+    from {
+        opacity: 0;
+        transform: translateY(15px) scale(.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* MOVIL */
+
+@media (max-width: 500px) {
+    .modal-confirmacion-contenido {
+        max-width: 100%;
+        border-radius: 15px;
+    }
+
+    .modal-confirmacion-header {
+        padding: 16px 18px;
+    }
+
+    .modal-confirmacion-header h2 {
+        font-size: 19px;
+    }
+
+    .modal-confirmacion-body {
+        padding: 24px 17px 18px;
+    }
+
+    .modal-confirmacion-footer {
+        padding: 0 15px 18px;
+        gap: 8px;
+    }
+
+    .btn-modal-cancelar,
+    .btn-modal-confirmar {
+        padding: 10px 8px;
+        font-size: 11px;
+    }
+}
