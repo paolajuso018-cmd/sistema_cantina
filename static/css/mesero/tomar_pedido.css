@@ -1,120 +1,153 @@
 
-/* =========================================
-   LA CANTINA - MODULO MESERO
-   Pantalla: Tomar pedido
-========================================= */
+/* ==========================================
+   LA CANTINA
+   MODULO MESERO - TOMAR PEDIDO
+   Diseño inspirado en el módulo Cajero
+========================================== */
+
+:root {
+    --vino: #850b19;
+    --vino-oscuro: #590713;
+    --vino-claro: #a51c2b;
+    --dorado: #d4af37;
+    --crema: #f6ead2;
+    --blanco: #ffffff;
+    --texto: #3d241d;
+    --texto-secundario: #806d5c;
+    --borde: #eadbc5;
+    --fondo-suave: #fffaf3;
+    --verde: #269b70;
+    --rojo: #d94c55;
+}
+
+/* ==========================================
+   CONTENEDOR GENERAL
+========================================== */
 
 .mesero-container {
     width: 100%;
-    padding: 10px 5px 30px;
-    color: #f5f5f5;
+    max-width: 100%;
+    padding: 22px 26px 30px;
+    color: var(--texto);
+    box-sizing: border-box;
 }
 
-/* ENCABEZADO */
+.mesero-container * {
+    box-sizing: border-box;
+}
+
+/* ==========================================
+   ENCABEZADO
+========================================== */
 
 .mesero-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 15px;
-    margin-bottom: 25px;
+    margin-bottom: 20px;
 }
 
 .mesero-header h1 {
-    color: #D4AF37;
-    font-size: 28px;
+    color: var(--vino);
+    font-size: 29px;
     font-weight: 800;
-    margin: 0 0 7px;
+    margin: 0 0 5px;
 }
 
 .mesero-header p {
-    color: #aaa;
+    color: var(--texto-secundario);
+    font-size: 13px;
     margin: 0;
-    font-size: 14px;
 }
 
 .mesero-fecha {
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 11px 16px;
-    background: #181818;
-    border: 1px solid #333;
-    border-radius: 10px;
-    color: #ddd;
-    font-size: 13px;
+    padding: 11px 15px;
+    background: var(--vino);
+    color: white;
+    border-radius: 9px;
+    font-size: 12px;
+    white-space: nowrap;
 }
 
-/* RESUMEN */
+.mesero-fecha i {
+    color: var(--dorado);
+}
+
+/* ==========================================
+   RESUMEN DE UBICACIONES
+========================================== */
 
 .resumen-mesas {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 15px;
-    margin-bottom: 30px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
 }
 
 .resumen-card {
     display: flex;
     align-items: center;
-    gap: 15px;
-    background: #181818;
-    border: 1px solid #303030;
-    border-radius: 12px;
-    padding: 18px;
+    gap: 13px;
+    padding: 16px 18px;
+    background: var(--blanco);
+    border: 1px solid var(--borde);
+    border-radius: 11px;
+    box-shadow: 0 2px 7px rgba(75, 30, 15, .06);
 }
 
 .resumen-icono {
-    width: 45px;
-    height: 45px;
+    width: 43px;
+    height: 43px;
     display: flex;
     justify-content: center;
     align-items: center;
-    border-radius: 10px;
-    font-size: 21px;
+    border-radius: 9px;
+    font-size: 20px;
 }
 
 .resumen-icono.disponible {
-    color: #36c98f;
-    background: rgba(54, 201, 143, .13);
+    color: var(--verde);
+    background: #e8f5ed;
 }
 
 .resumen-icono.ocupada {
-    color: #e85d5d;
-    background: rgba(232, 93, 93, .13);
+    color: var(--rojo);
+    background: #fbe9e9;
 }
 
 .resumen-icono.barra {
-    color: #D4AF37;
-    background: rgba(212, 175, 55, .13);
+    color: #a58219;
+    background: #faf1d8;
 }
 
 .resumen-card h3 {
-    margin: 0;
+    color: var(--vino);
     font-size: 23px;
     font-weight: 800;
-    color: #fff;
+    margin: 0;
 }
 
 .resumen-card p {
-    margin: 3px 0 0;
+    color: var(--texto-secundario);
     font-size: 12px;
-    color: #aaa;
+    margin: 2px 0 0;
 }
 
-/* TITULOS DE SECCION */
-
-.seccion-mesas,
-.menu-productos,
-.pedido-panel {
-    background: #181818;
-    border: 1px solid #303030;
-    border-radius: 14px;
-}
+/* ==========================================
+   SECCION DE MESAS
+========================================== */
 
 .seccion-mesas {
-    padding: 22px;
-    margin-bottom: 25px;
+    background: var(--blanco);
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 22px;
+    box-shadow: 0 2px 7px rgba(75, 30, 15, .05);
 }
 
 .seccion-titulo {
@@ -122,444 +155,554 @@
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 15px;
-    margin-bottom: 20px;
+    gap: 12px;
+    margin-bottom: 17px;
 }
 
 .seccion-titulo h2,
 .pedido-panel-header h2 {
-    color: #D4AF37;
+    color: var(--vino);
     font-size: 19px;
     font-weight: 800;
-    margin: 0 0 5px;
+    margin: 0 0 4px;
 }
 
 .seccion-titulo p,
 .pedido-panel-header p {
-    color: #999;
+    color: var(--texto-secundario);
     font-size: 12px;
     margin: 0;
 }
 
-/* LEYENDA */
+/* Leyenda */
 
 .leyenda-mesas {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 15px;
+    gap: 13px;
 }
 
 .leyenda-mesas span {
     display: flex;
     align-items: center;
     gap: 6px;
-    color: #bbb;
-    font-size: 11px;
+    color: var(--texto-secundario);
+    font-size: 10px;
 }
 
 .punto {
     width: 9px;
     height: 9px;
-    border-radius: 50%;
     display: inline-block;
+    border-radius: 50%;
 }
 
 .punto.disponible {
-    background: #36c98f;
+    background: var(--verde);
 }
 
 .punto.ocupada {
-    background: #e85d5d;
+    background: var(--rojo);
 }
 
 .punto.seleccionada {
-    background: #D4AF37;
+    background: var(--dorado);
 }
 
-/* MESAS */
+/* Tarjetas de mesas */
 
 .mesas-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(110px, 1fr));
-    gap: 13px;
+    grid-template-columns: repeat(5, minmax(100px, 1fr));
+    gap: 10px;
 }
 
 .mesa-card {
-    background: #222;
-    border: 1px solid #393939;
-    border-radius: 12px;
-    padding: 17px 10px;
-    min-height: 125px;
+    min-height: 105px;
+    padding: 13px 9px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    background: var(--fondo-suave);
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    color: var(--texto);
     cursor: pointer;
     transition: .2s ease;
-    color: #fff;
 }
 
-.mesa-card:hover:not(.ocupada) {
-    border-color: #D4AF37;
-    transform: translateY(-3px);
-}
-
-.mesa-card.seleccionada {
-    border: 2px solid #D4AF37;
-    background: rgba(212, 175, 55, .12);
-}
-
-.mesa-card.ocupada {
-    opacity: .55;
-    cursor: not-allowed;
+.mesa-card:hover:not(:disabled) {
+    border-color: var(--vino);
+    background: #fff3e6;
+    transform: translateY(-2px);
 }
 
 .mesa-card i {
-    font-size: 27px;
-    color: #D4AF37;
+    color: var(--vino);
+    font-size: 23px;
 }
 
 .mesa-card strong {
-    font-size: 15px;
+    color: var(--vino);
+    font-size: 13px;
 }
 
 .mesa-card small {
-    color: #aaa;
-    font-size: 11px;
+    color: var(--texto-secundario);
+    font-size: 10px;
 }
 
-/* PEDIDO Y MENU */
+.mesa-card.seleccionada {
+    border: 2px solid var(--dorado);
+    background: #fff5d9;
+}
+
+.mesa-card.seleccionada i {
+    color: #a17b0d;
+}
+
+.mesa-card.ocupada,
+.mesa-card:disabled {
+    background: #f5eeee;
+    border-color: #e9d5d5;
+    opacity: .65;
+    cursor: not-allowed;
+}
+
+.mesa-card.ocupada i {
+    color: var(--rojo);
+}
+
+/* ==========================================
+   DISTRIBUCION DEL MENU Y PEDIDO
+========================================== */
 
 .pedido-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 350px;
-    gap: 20px;
+    grid-template-columns: minmax(0, 1.65fr) minmax(300px, .95fr);
+    gap: 17px;
     align-items: start;
 }
 
-.menu-productos {
-    padding: 22px;
+.menu-productos,
+.pedido-panel {
+    background: var(--blanco);
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    box-shadow: 0 2px 7px rgba(75, 30, 15, .06);
 }
 
-/* BUSCADOR */
+.menu-productos {
+    padding: 19px;
+    min-width: 0;
+}
+
+/* ==========================================
+   BUSCADOR
+========================================== */
 
 .buscador-productos {
     display: flex;
     align-items: center;
     gap: 10px;
-    background: #222;
-    border: 1px solid #393939;
-    border-radius: 9px;
+    background: #fff;
+    border: 1px solid #dfd3c4;
+    border-radius: 8px;
     padding: 0 13px;
-    margin-bottom: 17px;
+    margin-bottom: 14px;
+    transition: .2s;
+}
+
+.buscador-productos:focus-within {
+    border-color: var(--vino);
+    box-shadow: 0 0 0 2px rgba(133, 11, 25, .08);
 }
 
 .buscador-productos i {
-    color: #D4AF37;
+    color: var(--vino);
+    font-size: 15px;
 }
 
 .buscador-productos input {
     width: 100%;
-    padding: 12px 0;
-    background: transparent;
+    padding: 11px 0;
     border: none;
     outline: none;
-    color: #fff;
-    font-size: 13px;
+    background: transparent;
+    color: var(--texto);
+    font-size: 12px;
 }
 
 .buscador-productos input::placeholder {
-    color: #888;
+    color: #a39385;
 }
 
-/* CATEGORIAS */
+/* ==========================================
+   CATEGORIAS
+========================================== */
 
 .categorias-productos {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
 
 .categoria-btn {
-    background: #252525;
-    border: 1px solid #414141;
+    padding: 9px 14px;
+    background: #fff;
+    border: 1px solid #e5d9cc;
     border-radius: 20px;
-    color: #bbb;
-    padding: 8px 15px;
-    font-size: 11px;
+    color: var(--vino);
+    font-size: 10px;
+    font-weight: 600;
     cursor: pointer;
     transition: .2s;
 }
 
-.categoria-btn:hover,
-.categoria-btn.activa {
-    background: #D4AF37;
-    border-color: #D4AF37;
-    color: #111;
-    font-weight: 700;
+.categoria-btn:hover {
+    background: #f9eee6;
+    border-color: var(--vino);
 }
 
-/* PRODUCTOS */
+.categoria-btn.activa {
+    background: var(--vino);
+    border-color: var(--vino);
+    color: white;
+}
+
+/* ==========================================
+   CATALOGO DE PRODUCTOS
+========================================== */
 
 .productos-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 13px;
+    gap: 11px;
 }
 
 .producto-card {
-    background: #222;
-    border: 1px solid #383838;
-    border-radius: 11px;
-    padding: 14px;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 9px;
-    transition: .2s;
+    padding: 8px;
+    background: #fff;
+    border: 1px solid #e9ddcf;
+    border-radius: 10px;
+    transition: .2s ease;
 }
 
 .producto-card:hover {
-    border-color: #D4AF37;
+    border-color: var(--dorado);
+    box-shadow: 0 4px 12px rgba(70, 30, 15, .09);
     transform: translateY(-2px);
 }
 
 .producto-imagen {
     width: 100%;
-    height: 105px;
-    background: #303030;
-    border-radius: 8px;
+    height: 115px;
+    overflow: hidden;
+    background: #f2eee8;
+    border-radius: 7px;
     display: flex;
     justify-content: center;
     align-items: center;
-    overflow: hidden;
 }
 
 .producto-imagen img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
 }
 
 .producto-imagen i {
-    font-size: 35px;
-    color: #D4AF37;
+    color: var(--dorado);
+    font-size: 36px;
 }
 
 .producto-card h3 {
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
-    margin: 0;
+    min-height: 32px;
+    margin: 7px 2px 4px;
+    color: #49261e;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.35;
 }
 
 .producto-card .producto-categoria {
-    color: #999;
+    color: var(--texto-secundario);
     font-size: 10px;
+    margin: 0 2px 6px;
 }
 
 .producto-card .producto-precio {
-    color: #D4AF37;
-    font-size: 16px;
+    color: var(--vino);
+    font-size: 15px;
     font-weight: 800;
+    margin: 0 2px 8px;
 }
 
 .btn-agregar-producto {
     width: 100%;
     padding: 9px;
-    background: #D4AF37;
-    color: #111;
+    background: var(--vino);
+    color: white;
     border: none;
     border-radius: 7px;
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
     transition: .2s;
 }
 
-.btn-agregar-producto:hover {
-    background: #f0ca4f;
+.btn-agregar-producto:hover:not(:disabled) {
+    background: var(--vino-claro);
 }
 
-/* PANEL PEDIDO */
+.btn-agregar-producto:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+/* ==========================================
+   PANEL DEL PEDIDO
+========================================== */
 
 .pedido-panel {
     position: sticky;
-    top: 20px;
+    top: 15px;
     overflow: hidden;
+    min-width: 0;
 }
 
 .pedido-panel-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 19px;
-    border-bottom: 1px solid #333;
+    padding: 17px;
+    border-bottom: 1px solid var(--borde);
+    background: #fffdfa;
 }
 
 .pedido-icono {
-    width: 39px;
-    height: 39px;
-    border-radius: 9px;
-    background: rgba(212, 175, 55, .13);
-    color: #D4AF37;
+    width: 38px;
+    height: 38px;
     display: flex;
-    justify-content: center;
     align-items: center;
-    font-size: 19px;
+    justify-content: center;
+    background: #f8efd9;
+    color: var(--vino);
+    border-radius: 8px;
+    font-size: 18px;
 }
 
-/* CLIENTE */
+/* ==========================================
+   DATOS DEL CLIENTE
+========================================== */
 
 .pedido-cliente {
-    padding: 15px 19px;
-    border-bottom: 1px solid #333;
+    padding: 14px 17px;
+    border-bottom: 1px solid var(--borde);
 }
 
 .pedido-cliente label {
     display: block;
-    color: #bbb;
+    margin-bottom: 7px;
+    color: var(--texto-secundario);
     font-size: 11px;
-    margin-bottom: 8px;
+    font-weight: 600;
 }
 
 .pedido-cliente input {
     width: 100%;
-    background: #252525;
-    border: 1px solid #404040;
-    border-radius: 7px;
-    color: #fff;
     padding: 10px;
-    font-size: 12px;
+    border: 1px solid #dfd3c4;
+    border-radius: 7px;
     outline: none;
+    background: white;
+    color: var(--texto);
+    font-size: 12px;
 }
 
 .pedido-cliente input:focus {
-    border-color: #D4AF37;
+    border-color: var(--vino);
 }
 
-/* PRODUCTOS DEL PEDIDO */
+/* ==========================================
+   PRODUCTOS DEL CARRITO
+========================================== */
 
 .pedido-items {
-    padding: 15px 19px;
-    max-height: 330px;
+    padding: 12px 17px;
+    max-height: 350px;
+    min-height: 150px;
     overflow-y: auto;
+}
+
+.pedido-items::-webkit-scrollbar {
+    width: 5px;
+}
+
+.pedido-items::-webkit-scrollbar-thumb {
+    background: #d8c5ac;
+    border-radius: 5px;
 }
 
 .pedido-item {
     display: flex;
     justify-content: space-between;
-    gap: 10px;
+    align-items: center;
+    gap: 9px;
     padding: 12px 0;
-    border-bottom: 1px solid #333;
+    border-bottom: 1px solid #eee4d8;
 }
 
 .pedido-item-info {
     flex: 1;
+    min-width: 0;
 }
 
 .pedido-item-info strong {
     display: block;
-    color: #fff;
+    color: #49261e;
     font-size: 12px;
+    margin-bottom: 4px;
 }
 
 .pedido-item-info small {
-    color: #D4AF37;
-    font-size: 11px;
+    display: block;
+    color: var(--texto-secundario);
+    font-size: 10px;
+    margin-top: 3px;
 }
 
 .pedido-item-controles {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 5px;
 }
 
 .pedido-item-controles button {
     width: 25px;
     height: 25px;
-    border: 1px solid #444;
-    background: #292929;
-    color: #D4AF37;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #fff;
+    border: 1px solid #dfd3c4;
     border-radius: 6px;
+    color: var(--vino);
+    font-weight: 800;
     cursor: pointer;
 }
 
+.pedido-item-controles button:hover {
+    background: var(--vino);
+    color: white;
+    border-color: var(--vino);
+}
+
 .pedido-item-controles span {
-    color: #fff;
+    min-width: 17px;
+    color: var(--texto);
     font-size: 12px;
-    min-width: 15px;
+    font-weight: 700;
     text-align: center;
 }
 
-/* PEDIDO VACIO */
+.pedido-item-controles .btn-eliminar-producto {
+    color: #d34b4b;
+}
+
+.pedido-item-controles .btn-eliminar-producto:hover {
+    background: #d34b4b;
+    color: white;
+}
+
+/* ==========================================
+   CARRITO VACIO
+========================================== */
 
 .pedido-vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 150px;
+    padding: 20px 10px;
     text-align: center;
-    padding: 35px 10px;
-    color: #888;
 }
 
 .pedido-vacio i {
-    font-size: 35px;
-    color: #D4AF37;
+    color: var(--dorado);
+    font-size: 34px;
+    margin-bottom: 9px;
 }
 
 .pedido-vacio h3 {
-    font-size: 14px;
-    color: #ccc;
-    margin: 12px 0 5px;
+    color: var(--texto);
+    font-size: 13px;
+    margin: 0 0 5px;
 }
 
 .pedido-vacio p {
-    font-size: 11px;
+    color: var(--texto-secundario);
+    font-size: 10px;
     margin: 0;
 }
 
-/* RESUMEN Y BOTON */
+/* ==========================================
+   TOTAL Y ENVIO
+========================================== */
 
 .pedido-resumen {
-    padding: 18px 19px;
-    border-top: 1px solid #333;
+    padding: 15px 17px;
+    border-top: 1px solid var(--borde);
+    background: #fffdfa;
 }
 
 .pedido-total {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 17px;
+    margin-bottom: 14px;
 }
 
 .pedido-total span {
-    color: #bbb;
+    color: var(--texto);
     font-size: 13px;
+    font-weight: 600;
 }
 
 .pedido-total strong {
-    color: #D4AF37;
-    font-size: 23px;
+    color: var(--vino);
+    font-size: 21px;
+    font-weight: 800;
 }
 
 .btn-enviar-pedido {
     width: 100%;
-    padding: 13px;
-    background: #D4AF37;
+    padding: 12px;
+    background: var(--vino);
     border: none;
     border-radius: 8px;
-    color: #111;
+    color: white;
+    font-size: 12px;
     font-weight: 800;
-    font-size: 13px;
     cursor: pointer;
     transition: .2s;
 }
 
 .btn-enviar-pedido:hover:not(:disabled) {
-    background: #f0ca4f;
+    background: var(--vino-claro);
 }
 
 .btn-enviar-pedido:disabled {
-    opacity: .4;
+    background: #b8a6a0;
     cursor: not-allowed;
 }
 
@@ -568,50 +711,48 @@
 }
 
 .nota-pedido {
-    color: #888;
+    color: var(--texto-secundario);
     font-size: 10px;
     line-height: 1.5;
     text-align: center;
-    margin: 12px 0 0;
+    margin: 10px 0 0;
 }
 
-/* CARGA Y MENSAJES */
+/* ==========================================
+   CARGA Y MENSAJES
+========================================== */
 
-.mensaje-cargando {
+.mensaje-cargando,
+.mensaje-sin-resultados {
     grid-column: 1 / -1;
+    padding: 28px 15px;
+    color: var(--texto-secundario);
     text-align: center;
-    padding: 30px;
-    color: #aaa;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .mensaje-cargando i {
-    color: #D4AF37;
+    color: var(--vino);
     margin-right: 7px;
 }
 
-.mensaje-sin-resultados {
-    grid-column: 1 / -1;
-    color: #aaa;
-    text-align: center;
-    padding: 25px;
-    font-size: 13px;
-}
-
-/* NOTIFICACIONES */
+/* ==========================================
+   NOTIFICACIONES
+========================================== */
 
 .notificacion-mesero {
     position: fixed;
     right: 25px;
     bottom: 25px;
     z-index: 9999;
-    background: #222;
-    color: #fff;
-    border-left: 4px solid #D4AF37;
-    padding: 14px 20px;
+    max-width: 350px;
+    padding: 14px 19px;
+    background: white;
+    color: var(--texto);
+    border-left: 4px solid var(--dorado);
     border-radius: 8px;
-    box-shadow: 0 5px 20px rgba(0,0,0,.4);
-    font-size: 13px;
+    box-shadow: 0 5px 20px rgba(0,0,0,.16);
+    font-size: 12px;
     opacity: 0;
     visibility: hidden;
     transition: .3s;
@@ -622,23 +763,39 @@
     visibility: visible;
 }
 
-/* RESPONSIVE */
+/* ==========================================
+   RESPONSIVE - TABLET
+========================================== */
 
 @media (max-width: 1100px) {
+
+    .mesero-container {
+        padding: 18px;
+    }
+
     .pedido-layout {
-        grid-template-columns: minmax(0, 1fr) 310px;
+        grid-template-columns: minmax(0, 1.3fr) minmax(280px, .9fr);
+    }
+
+    .mesas-grid {
+        grid-template-columns: repeat(4, minmax(90px, 1fr));
     }
 
     .productos-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .mesas-grid {
-        grid-template-columns: repeat(3, minmax(100px, 1fr));
+    .producto-imagen {
+        height: 120px;
     }
 }
 
+/* ==========================================
+   RESPONSIVE - TABLET PEQUEÑA
+========================================== */
+
 @media (max-width: 800px) {
+
     .pedido-layout {
         grid-template-columns: 1fr;
     }
@@ -647,19 +804,40 @@
         position: static;
     }
 
-    .resumen-mesas {
-        grid-template-columns: 1fr 1fr;
+    .mesas-grid {
+        grid-template-columns: repeat(3, minmax(90px, 1fr));
     }
 
-    .mesas-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    .resumen-mesas {
+        gap: 9px;
+    }
+
+    .resumen-card {
+        padding: 12px;
     }
 }
 
+/* ==========================================
+   RESPONSIVE - MOVIL
+========================================== */
+
 @media (max-width: 550px) {
+
+    .mesero-container {
+        padding: 13px;
+    }
+
     .mesero-header {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .mesero-header h1 {
+        font-size: 23px;
+    }
+
+    .mesero-fecha {
+        font-size: 10px;
     }
 
     .resumen-mesas {
@@ -676,7 +854,12 @@
 
     .seccion-mesas,
     .menu-productos {
-        padding: 15px;
+        padding: 13px;
+    }
+
+    .seccion-titulo {
+        align-items: flex-start;
+        flex-direction: column;
     }
 
     .leyenda-mesas {
@@ -684,6 +867,17 @@
     }
 
     .producto-imagen {
-        height: 85px;
+        height: 95px;
+    }
+
+    .pedido-item-controles {
+        gap: 3px;
+    }
+
+    .notificacion-mesero {
+        right: 12px;
+        bottom: 12px;
+        left: 12px;
+        max-width: none;
     }
 }
