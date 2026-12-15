@@ -1,3 +1,4 @@
+
 import os
 from decimal import Decimal, InvalidOperation
 
@@ -27,8 +28,14 @@ def obtener_menu():
 
 
 def calcular_precio(costo, utilidad):
-    if utilidad <= -150 or utilidad > 100:
-        raise ValueError("La utilidad debe ser menor al 100%.")
+    if utilidad < -100 or utilidad >= 100:
+        raise ValueError(
+            "La utilidad debe estar entre -100% y menos de 100%."
+        )
+
+    # Una utilidad de -100% representa una cortesía con precio de $0.00.
+    if utilidad == -100:
+        return Decimal("0.00")
 
     return (
         costo / (Decimal("1") - utilidad / Decimal("100"))
@@ -181,9 +188,9 @@ def gestionar_recetas():
                     "Las porciones deben ser mayores que cero."
                 )
 
-            if utilidad <= -150 or utilidad > 100:
+            if utilidad < -100 or utilidad >= 100:
                 raise ValueError(
-                    "La utilidad debe ser menor al 100%."
+                    "La utilidad debe estar entre -100% y menos de 100%."
                 )
 
             cursor.execute("""
@@ -623,9 +630,9 @@ def editar_receta(id_receta):
                 "Las porciones deben ser mayores que cero."
             )
 
-        if utilidad <= -150 or utilidad > 100:
+        if utilidad < -100 or utilidad >= 100:
             raise ValueError(
-                "La utilidad debe ser menor al 100%."
+                "La utilidad debe estar entre -100% y menos de 100%."
             )
 
         cursor.execute("""

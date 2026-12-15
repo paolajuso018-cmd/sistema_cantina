@@ -340,7 +340,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         let precio = 0;
 
-        if (margen > -150 && margen < 100) {
+        if (margen > -100 && margen < 100) {
             precio = costoTotal / (1 - margen / 100);
         }
 
