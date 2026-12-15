@@ -27,7 +27,7 @@ def obtener_menu():
 
 
 def calcular_precio(costo, utilidad):
-    if utilidad <= -100 or utilidad >= 100:
+    if utilidad <= -150 or utilidad >= 100:
         raise ValueError("La utilidad debe ser menor al 100%.")
 
     return (
@@ -181,7 +181,7 @@ def gestionar_recetas():
                     "Las porciones deben ser mayores que cero."
                 )
 
-            if utilidad <= -100 or utilidad >= 100:
+            if utilidad <= -150 or utilidad >= 100:
                 raise ValueError(
                     "La utilidad debe ser menor al 100%."
                 )
@@ -623,7 +623,7 @@ def editar_receta(id_receta):
                 "Las porciones deben ser mayores que cero."
             )
 
-        if utilidad <= -100 or utilidad >= 100:
+        if utilidad <= -150 or utilidad >= 100:
             raise ValueError(
                 "La utilidad debe ser menor al 100%."
             )
