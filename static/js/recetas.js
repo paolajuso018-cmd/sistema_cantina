@@ -176,7 +176,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 formulario.querySelector('[name="descripcion"]').value = receta.descripcion || "";
                 formulario.querySelector('[name="instrucciones"]').value = receta.instrucciones || "";
 
-                utilidad.value = receta.porcentaje_utilidad;
+                utilidad.value = Math.max(
+                    0,
+                    Number(receta.porcentaje_utilidad ?? 0)
+                );
 
                 if (receta.imagen) {
                     vistaImagen.src = `/static/${receta.imagen}`;
