@@ -78,8 +78,6 @@
                             {% else %}
                                 {{ elemento.url }}
                             {% endif %}
-                            {% elif rol == 'Bartender' %}
-                                {{ elemento.url }}
                         "
                         class="menu-enlace
                         {% if rol == 'Mesero' and ruta_actual == elemento.url %}
@@ -103,8 +101,6 @@
                         {% elif elemento.nombre == 'Compras' and rol == 'Administrador' and ruta_actual.startswith('/admin/reportes/compras') %}
                             activo
                         {% elif elemento.nombre == 'Compras' and rol == 'Gerente' and ruta_actual.startswith('/gerente/compras') %}
-                            activo
-                        {% elif rol == 'Bartender' and ruta_actual == elemento.url %}
                             activo
                         {% endif %}">
 
