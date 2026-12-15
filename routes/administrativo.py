@@ -9,7 +9,8 @@ from flask import (
     request
 )
 from models.conexion import obtener_conexion
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from models.comprobante_reservacion import(
     generar_pdf_reservacion,
@@ -425,12 +426,24 @@ def api_ventas_administrador():
             "mensaje": "No tienes permiso."
         }), 403
 
+    
+    # ==========================================
+    # FECHAS Y ZONA HORARIA DE MÉXICO
+    # ==========================================
+
+    zona_mexico = ZoneInfo("America/Mexico_City")
+
+    ahora_mexico = datetime.now(zona_mexico)
+
     periodo = request.args.get("periodo", "hoy").lower()
-    ahora = datetime.now()
+
+    # Inicio del periodo en hora de México
 
     if periodo == "semana":
 
-        desde = (ahora - timedelta(days=ahora.weekday())).replace(
+        desde_mexico = (
+            ahora_mexico - timedelta(days=ahora_mexico.weekday())
+        ).replace(
             hour=0,
             minute=0,
             second=0,
@@ -439,7 +452,7 @@ def api_ventas_administrador():
 
     elif periodo == "mes":
 
-        desde = ahora.replace(
+        desde_mexico = ahora_mexico.replace(
             day=1,
             hour=0,
             minute=0,
@@ -449,14 +462,19 @@ def api_ventas_administrador():
 
     else:
 
-        desde = ahora.replace(
+        desde_mexico = ahora_mexico.replace(
             hour=0,
             minute=0,
             second=0,
             microsecond=0
         )
 
-    hasta = ahora + timedelta(seconds=1)
+    # Convertir los límites a UTC.
+    # La base de datos conserva fechas almacenadas en UTC.
+
+    desde = desde_mexico.astimezone(timezone.utc).replace(tzinfo=None)
+
+    hasta = ahora_mexico.astimezone(timezone.utc).replace(tzinfo=None)
 
     conexion = None
     cursor = None
