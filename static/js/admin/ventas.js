@@ -32,32 +32,29 @@ document.addEventListener("DOMContentLoaded", () => {
     // CARGAR INFORMACIÓN DE MYSQL
     // ==========================================
 
-    async function cargarVentas() {
+        async function cargarVentas() {
 
-        const periodo = elemento("periodoVentas")?.value || "Hoy";
-
-        const equivalencias = {
-            "Hoy": "hoy",
-            "Esta semana": "semana",
-            "Este mes": "mes"
-        };
+        const periodo = elemento("periodoVentas")?.value || "hoy";
 
         try {
 
             const respuesta = await fetch(
-                `${URL_API_VENTAS}?periodo=${encodeURIComponent(equivalencias[periodo] || "hoy")}`,
+                `${URL_API_VENTAS}?periodo=${encodeURIComponent(periodo)}`,
                 {
                     method: "GET",
                     headers: {
                         "Accept": "application/json"
-                    }
+                    },
+                    credentials: "same-origin"
                 }
             );
 
             const datos = await respuesta.json();
 
             if (!respuesta.ok || !datos.ok) {
-                throw new Error(datos.mensaje || "No se pudieron cargar las ventas.");
+                throw new Error(
+                    datos.mensaje || "No se pudieron cargar las ventas."
+                );
             }
 
             dibujarIndicadores(datos.indicadores);
@@ -269,7 +266,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function dibujarCuentas(cuentas) {
 
-        const tabla = elemento("tablaCuentasAbiertas");
+        const tabla = elemento("contadorCuentas").textContent = cuentas.length;
 
         if (!cuentas.length) {
             tabla.innerHTML = `
@@ -377,7 +374,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
 
-            const respuesta = await fetch(URL_API_VENTAS);
+            const periodo = elemento("periodoVentas")?.value || "hoy";
+
+            const respuesta = await fetch(`${URL_API_VENTAS}periodo=${encodeURIComponent(periodo)}`);
 
             const datos = await respuesta.json();
 
