@@ -1,18 +1,29 @@
 
 /* ==========================================
-   PROVEEDORES - LA CANTINA
+   LA CANTINA - PROVEEDORES
+   JavaScript conectado con Flask
 ========================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
 
+    // ======================================
+    // ELEMENTOS Y VARIABLES
+    // ======================================
+
     const $ = id => document.getElementById(id);
+
+    const API_PROVEEDORES = "/admin/api/proveedores";
+    const API_INSUMOS = "/admin/api/proveedores/insumos";
 
     let proveedores = [];
     let catalogoInsumos = [];
     let proveedorSeleccionado = null;
-    let idEstadoPendiente = null;
-    let estadoPendiente = null;
-    let graficaDesempeno = null;
+
+    const modal = $("modalProveedor");
+    const formulario = $("formProveedor");
+    const tabla = $("tablaProveedores");
+
+    let busquedaTimer = null;
 
     // ======================================
     // UTILIDADES
@@ -36,14 +47,66 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function numero(valor) {
-        return Number(valor || 0).toLocaleString("es-MX", {
-            maximumFractionDigits: 2
-        });
+        return Number(valor || 0).toLocaleString("es-MX");
     }
 
-    function mostrarToast(mensaje) {
-        const toast = $("provToast");
-        toast.textContent = mensaje;
+    function mensaje(texto, tipo = "info") {
+
+        if (typeof Swal !== "undefined") {
+            return Swal.fire({
+                title: tipo === "error" ? "Error" : "La Cantina",
+                text: texto,
+                icon: tipo,
+                confirmButtonColor: "#790c1a",
+                background: "#fffaf1",
+                color: "#690d17"
+            });
+        }
+
+        alert(texto);
+    }
+
+    async function confirmar(texto) {
+
+        if (typeof Swal !== "undefined") {
+
+            const resultado = await Swal.fire({
+                title: "¿Estás seguro?",
+                text: texto,
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Sí, continuar",
+                cancelButtonText: "Cancelar",
+                confirmButtonColor: "#790c1a",
+                cancelButtonColor: "#777",
+                background: "#fffaf1",
+                color: "#690d17"
+            });
+
+            return resultado.isConfirmed;
+        }
+
+        return window.confirm(texto);
+    }
+
+    function mostrarCarga(visible) {
+        let carga = $("provCargando");
+
+        if (carga) {
+            carga.classList.toggle("visible", visible);
+        }
+    }
+
+    function mostrarToast(texto) {
+
+        let toast = $("provToast");
+
+        if (!toast) {
+            mensaje(texto);
+            return;
+        }
+
+        toast.textContent = texto;
         toast.classList.add("visible");
 
         clearTimeout(mostrarToast.timer);
@@ -53,26 +116,46 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 3500);
     }
 
-    function cargar(visible) {
-        $("provCargando").classList.toggle("visible", visible);
-    }
-
     async function peticion(url, opciones = {}) {
+
+        const headers = {
+            "Accept": "application/json",
+            ...(opciones.body ? {
+                "Content-Type": "application/json"
+            } : {}),
+            ...(opciones.headers || {})
+        };
+
+        const csrf = document.querySelector(
+            'meta[name="csrf-token"]'
+        )?.content;
+
+        if (csrf) {
+            headers["X-CSRFToken"] = csrf;
+        }
+
         const respuesta = await fetch(url, {
             credentials: "same-origin",
             ...opciones,
-            headers: {
-                "Accept": "application/json",
-                ...(opciones.body ? {"Content-Type": "application/json"} : {}),
-                ...(opciones.headers || {})
-            }
+            headers
         });
 
-        const resultado = await respuesta.json();
+        const texto = await respuesta.text();
 
-        if (!respuesta.ok || !resultado.ok) {
+        let resultado;
+
+        try {
+            resultado = texto ? JSON.parse(texto) : {};
+        } catch {
             throw new Error(
-                resultado.mensaje || "No fue posible completar la operación."
+                "El servidor no devolvió una respuesta válida."
+            );
+        }
+
+        if (!respuesta.ok || resultado.ok === false) {
+            throw new Error(
+                resultado.mensaje ||
+                "No fue posible completar la operación."
             );
         }
 
@@ -80,141 +163,187 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ======================================
-    // CARGAR CATÁLOGO DE INSUMOS
+    // INDICADORES
     // ======================================
 
-    async function cargarCatalogoInsumos() {
-        const resultado = await peticion(API_INSUMOS_PROVEEDORES);
-        catalogoInsumos = resultado.insumos || [];
+    function actualizarIndicadores(datos) {
+
+        const tarjetas = document.querySelectorAll(
+            ".indicador-card"
+        );
+
+        const valores = [
+            numero(datos.total_proveedores),
+            numero(datos.total_compras),
+            moneda(datos.gasto_total),
+            numero(datos.proveedores_inactivos)
+        ];
+
+        tarjetas.forEach((tarjeta, indice) => {
+
+            const elemento = tarjeta.querySelector("h2");
+
+            if (elemento && valores[indice] !== undefined) {
+                elemento.textContent = valores[indice];
+            }
+
+        });
     }
 
     // ======================================
-    // RENDERIZAR CASILLAS DE INSUMOS
+    // CATÁLOGO DE INSUMOS
     // ======================================
 
-    function renderizarSelectorInsumos(seleccionados = []) {
-        const contenedor = $("listaInsumosProveedor");
-        const busqueda = $("buscarInsumo").value.trim().toLowerCase();
+    async function cargarInsumos() {
 
-        if (!catalogoInsumos.length) {
-            contenedor.innerHTML = `
-                <p class="prov-sin-insumos">
-                    No hay insumos registrados en el almacén.
-                </p>
-            `;
-            actualizarContadorInsumos();
-            return;
-        }
+        const resultado = await peticion(API_INSUMOS);
 
-        const seleccion = new Set(seleccionados.map(Number));
+        catalogoInsumos = resultado.insumos || [];
 
-        const filtrados = catalogoInsumos.filter(insumo =>
-            insumo.nombre.toLowerCase().includes(busqueda)
+        renderizarInsumos();
+    }
+
+    function renderizarInsumos(seleccionados = []) {
+
+        const contenedor = $("listaInsumos");
+
+        if (!contenedor) return;
+
+        const seleccion = new Set(
+            seleccionados.map(Number)
         );
 
-        if (!filtrados.length) {
+        if (!catalogoInsumos.length) {
+
             contenedor.innerHTML = `
-                <p class="prov-sin-insumos">
-                    No se encontraron insumos.
+                <p class="tabla-vacia">
+                    No hay insumos registrados en almacén.
                 </p>
             `;
-            actualizarContadorInsumos();
+
             return;
         }
 
-        contenedor.innerHTML = filtrados.map(insumo => `
-            <label class="prov-insumo-opcion">
+        contenedor.innerHTML = catalogoInsumos.map(insumo => `
+            <label class="insumo-opcion">
+
                 <input
                     type="checkbox"
-                    name="insumosProveedor"
-                    value="${insumo.id}"
+                    name="insumos"
+                    value="${Number(insumo.id)}"
                     ${seleccion.has(Number(insumo.id)) ? "checked" : ""}
                 >
+
                 <span>${escaparHTML(insumo.nombre)}</span>
+
             </label>
         `).join("");
 
-        actualizarContadorInsumos();
     }
 
     function obtenerInsumosSeleccionados() {
+
         return [
-            ...document.querySelectorAll(
-                '#listaInsumosProveedor input[name="insumosProveedor"]:checked'
+            ...formulario.querySelectorAll(
+                'input[name="insumos"]:checked'
             )
         ].map(input => Number(input.value));
+
     }
 
-    function actualizarContadorInsumos() {
-        $("contadorInsumos").textContent =
-            `${obtenerInsumosSeleccionados().length} seleccionados`;
-    }
+    // Máximo dos insumos por proveedor.
+    $("listaInsumos").addEventListener("change", evento => {
+
+        if (!evento.target.matches('input[name="insumos"]')) {
+            return;
+        }
+
+        const seleccionados = obtenerInsumosSeleccionados();
+
+        if (seleccionados.length > 2) {
+
+            evento.target.checked = false;
+
+            mostrarToast(
+                "Solo puedes asignar dos insumos por proveedor."
+            );
+
+        }
+
+    });
 
     // ======================================
     // CARGAR PROVEEDORES
     // ======================================
 
     async function cargarProveedores() {
-        cargar(true);
+
+        mostrarCarga(true);
 
         try {
-            const parametros = new URLSearchParams({
-                estado: $("filtroEstado").value,
-                buscar: $("buscarProveedor").value.trim()
-            });
 
             const resultado = await peticion(
-                `${API_PROVEEDORES}?${parametros.toString()}`
+                API_PROVEEDORES
             );
 
             proveedores = resultado.proveedores || [];
 
-            actualizarIndicadores(resultado.indicadores);
+            actualizarIndicadores(
+                resultado.indicadores || {}
+            );
+
             renderizarProveedores();
-            actualizarSelectHistorial();
+            renderizarDesempeno();
 
             if (proveedorSeleccionado) {
+
                 const existe = proveedores.some(
                     p => Number(p.id) === Number(proveedorSeleccionado.id)
                 );
 
                 if (existe) {
-                    await seleccionarProveedor(proveedorSeleccionado.id);
+
+                    await consultarProveedor(
+                        proveedorSeleccionado.id
+                    );
+
                 } else {
+
                     proveedorSeleccionado = null;
                     mostrarDetalleVacio();
+
                 }
+
             } else if (proveedores.length) {
-                await seleccionarProveedor(proveedores[0].id);
+
+                await consultarProveedor(proveedores[0].id);
+
             } else {
+
                 mostrarDetalleVacio();
+
             }
 
         } catch (error) {
-            console.error("ERROR PROVEEDORES:", error);
-            mostrarToast(error.message);
 
-            $("tablaProveedores").innerHTML = `
-                <tr><td colspan="7">No fue posible cargar los proveedores.</td></tr>
+            console.error("Error al cargar proveedores:", error);
+
+            tabla.innerHTML = `
+                <tr>
+                    <td colspan="5" class="tabla-vacia">
+                        No fue posible cargar los proveedores.
+                    </td>
+                </tr>
             `;
 
+            mostrarToast(error.message);
+
         } finally {
-            cargar(false);
+
+            mostrarCarga(false);
+
         }
-    }
 
-    function actualizarIndicadores(datos) {
-        $("totalProveedores").textContent =
-            numero(datos.total_proveedores);
-
-        $("totalCompras").textContent =
-            numero(datos.total_compras);
-
-        $("gastoProveedores").textContent =
-            moneda(datos.gasto_total);
-
-        $("proveedoresInactivos").textContent =
-            numero(datos.proveedores_inactivos);
     }
 
     // ======================================
@@ -222,300 +351,445 @@ document.addEventListener("DOMContentLoaded", () => {
     // ======================================
 
     function renderizarProveedores() {
-        const tabla = $("tablaProveedores");
 
         if (!proveedores.length) {
+
             tabla.innerHTML = `
-                <tr><td colspan="7">No se encontraron proveedores.</td></tr>
+                <tr>
+                    <td colspan="5" class="tabla-vacia">
+                        <i class="fas fa-truck"></i>
+                        <p>No hay proveedores registrados.</p>
+                    </td>
+                </tr>
             `;
+
             return;
         }
 
-        tabla.innerHTML = proveedores.map((p, indice) => {
+        tabla.innerHTML = proveedores.map(p => {
+
             const seleccionado =
                 proveedorSeleccionado &&
                 Number(proveedorSeleccionado.id) === Number(p.id);
 
             return `
-                <tr class="${seleccionado ? "seleccionado" : ""}"
-                    data-id="${p.id}">
-
-                    <td>${indice + 1}</td>
-                    <td class="nombre-proveedor">${escaparHTML(p.nombre)}</td>
-                    <td>${escaparHTML(p.telefono || "Sin teléfono")}</td>
-                    <td>${escaparHTML(p.correo || "Sin correo")}</td>
+                <tr
+                    class="fila-proveedor ${seleccionado ? "seleccionado" : ""}"
+                    data-id="${Number(p.id)}"
+                >
 
                     <td>
-                        <span class="prov-estado ${p.estado === "Activo" ? "activo" : "inactivo"}">
+                        <div class="proveedor-nombre">
+                            <div class="proveedor-avatar">
+                                <i class="fas fa-building"></i>
+                            </div>
+
+                            <strong>${escaparHTML(p.nombre)}</strong>
+                        </div>
+                    </td>
+
+                    <td>
+                        ${escaparHTML(p.telefono || "Sin teléfono")}
+                    </td>
+
+                    <td>
+                        ${escaparHTML(p.correo || "Sin correo")}
+                    </td>
+
+                    <td>
+                        <span class="estado-badge
+                            ${p.estado === "Activo" ? "activo" : "inactivo"}">
                             ${escaparHTML(p.estado)}
                         </span>
                     </td>
 
-                    <td>${numero(p.total_insumos)}</td>
-
                     <td>
-                        <div class="prov-acciones">
-                            <button type="button" data-accion="ver"
-                                    data-id="${p.id}" title="Ver">
-                                <i class="bi bi-eye"></i>
+                        <div class="acciones-tabla">
+
+                            <button
+                                type="button"
+                                class="btn-icono btn-ver"
+                                data-id="${Number(p.id)}"
+                                title="Consultar"
+                            >
+                                <i class="fas fa-eye"></i>
                             </button>
 
-                            <button type="button" data-accion="editar"
-                                    data-id="${p.id}" title="Editar">
-                                <i class="bi bi-pencil"></i>
+                            <button
+                                type="button"
+                                class="btn-icono btn-editar"
+                                data-id="${Number(p.id)}"
+                                title="Editar"
+                            >
+                                <i class="fas fa-edit"></i>
                             </button>
 
-                            <button type="button" data-accion="estado"
-                                    data-id="${p.id}"
-                                    title="${p.estado === "Activo" ? "Desactivar" : "Activar"}">
-                                <i class="bi ${p.estado === "Activo" ? "bi-toggle-on" : "bi-toggle-off"}"></i>
+                            <button
+                                type="button"
+                                class="btn-icono btn-estado"
+                                data-id="${Number(p.id)}"
+                                data-estado="${escaparHTML(p.estado)}"
+                                title="Cambiar estado"
+                            >
+                                <i class="fas fa-power-off"></i>
                             </button>
+
                         </div>
                     </td>
+
                 </tr>
             `;
+
         }).join("");
+
     }
 
     // ======================================
-    // DETALLE DEL PROVEEDOR
+    // CONSULTAR DETALLE
     // ======================================
 
-    async function seleccionarProveedor(id) {
+    async function consultarProveedor(id) {
+
         try {
+
             const resultado = await peticion(
-                API_DETALLE_PROVEEDOR.replace("/0", `/${id}`)
+                `${API_PROVEEDORES}/${id}`
             );
 
             proveedorSeleccionado = resultado.proveedor;
 
+            mostrarDetalle(
+                resultado.proveedor,
+                resultado.insumos || []
+            );
+
+            renderizarHistorial(
+                resultado.historial || [],
+                resultado.proveedor.nombre
+            );
+
             renderizarProveedores();
-            renderizarDetalle(resultado.proveedor);
-            renderizarProductos(resultado.insumos);
-            renderizarHistorial(resultado.historial);
 
         } catch (error) {
+
             console.error(error);
             mostrarToast(error.message);
+
         }
+
     }
 
-    function renderizarDetalle(p) {
-        $("detalleProveedor").innerHTML = `
-            <div class="prov-identidad">
-                <div class="prov-identidad-icono">
-                    <i class="bi bi-shop"></i>
+    // ======================================
+    // MOSTRAR DETALLE
+    // ======================================
+
+    function mostrarDetalle(proveedor, insumos) {
+
+        $("detalleVacio").style.display = "none";
+        $("detalleProveedor").style.display = "block";
+
+        $("detalleNombre").textContent =
+            proveedor.nombre || "Sin nombre";
+
+        $("detalleTelefono").textContent =
+            proveedor.telefono || "Sin teléfono";
+
+        $("detalleCorreo").textContent =
+            proveedor.correo || "Sin correo";
+
+        $("detalleDireccion").textContent =
+            proveedor.direccion || "Sin dirección";
+
+        const estado = $("detalleEstado");
+
+        estado.textContent = proveedor.estado;
+
+        estado.className =
+            "estado-badge " +
+            (proveedor.estado === "Activo" ? "activo" : "inactivo");
+
+        const contenedor = $("detalleInsumos");
+
+        if (insumos.length) {
+
+            contenedor.innerHTML = insumos.map(insumo => `
+                <div class="insumo-detalle">
+                    <i class="fas fa-box"></i>
+                    ${escaparHTML(insumo.nombre)}
                 </div>
-                <div>
-                    <h3>${escaparHTML(p.nombre)}</h3>
-                    <span class="prov-estado ${p.estado === "Activo" ? "activo" : "inactivo"}">
-                        ${escaparHTML(p.estado)}
-                    </span>
-                </div>
-            </div>
+            `).join("");
 
-            <div class="prov-dato">
-                <i class="bi bi-telephone"></i>
-                <strong>Teléfono:</strong>
-                <span>${escaparHTML(p.telefono || "No registrado")}</span>
-            </div>
+        } else {
 
-            <div class="prov-dato">
-                <i class="bi bi-envelope"></i>
-                <strong>Correo:</strong>
-                <span>${escaparHTML(p.correo || "No registrado")}</span>
-            </div>
+            contenedor.innerHTML = `
+                <p>Este proveedor no tiene insumos asignados.</p>
+            `;
 
-            <div class="prov-dato">
-                <i class="bi bi-geo-alt"></i>
-                <strong>Dirección:</strong>
-                <span>${escaparHTML(p.direccion || "No registrada")}</span>
-            </div>
+        }
 
-            <div class="prov-dato">
-                <i class="bi bi-box-seam"></i>
-                <strong>Insumos:</strong>
-                <span>${numero((p.insumos || []).length)}</span>
-            </div>
-        `;
-
-        $("resumenCompras").innerHTML = `
-            <div class="prov-resumen-dato">
-                <span>Compras registradas</span>
-                <strong>${numero(p.total_compras)}</strong>
-            </div>
-            <div class="prov-resumen-dato">
-                <span>Gasto acumulado</span>
-                <strong>${moneda(p.gasto_total)}</strong>
-            </div>
-        `;
     }
 
     function mostrarDetalleVacio() {
-        $("detalleProveedor").innerHTML = `
-            <div class="prov-detalle-vacio">
-                <i class="bi bi-person-lines-fill"></i>
-                <p>Selecciona un proveedor para consultar sus datos.</p>
-            </div>
-        `;
 
-        $("tablaProductos").innerHTML =
-            `<tr><td colspan="2">Selecciona un proveedor.</td></tr>`;
+        $("detalleVacio").style.display = "flex";
+        $("detalleProveedor").style.display = "none";
 
-        $("tablaHistorial").innerHTML =
-            `<tr><td colspan="4">Selecciona un proveedor.</td></tr>`;
+        $("detalleInsumos").innerHTML = "";
 
-        $("resumenCompras").innerHTML =
-            "<p>Selecciona un proveedor para ver su resumen.</p>";
     }
 
     // ======================================
-    // INSUMOS DEL PROVEEDOR
+    // HISTORIAL DE COMPRAS
     // ======================================
 
-    function renderizarProductos(insumos) {
-        if (!insumos || !insumos.length) {
-            $("tablaProductos").innerHTML = `
+    function renderizarHistorial(compras, nombreProveedor) {
+
+        const cuerpo = document.querySelector(
+            "#tab-historial tbody"
+        );
+
+        if (!cuerpo) return;
+
+        if (!compras.length) {
+
+            cuerpo.innerHTML = `
                 <tr>
-                    <td colspan="2">
-                        Este proveedor no tiene insumos asignados.
+                    <td colspan="5" class="tabla-vacia">
+                        No hay compras registradas para este proveedor.
                     </td>
                 </tr>
             `;
+
             return;
         }
 
-        $("tablaProductos").innerHTML = insumos.map((insumo, indice) => `
+        cuerpo.innerHTML = compras.map(compra => `
             <tr>
-                <td>${indice + 1}</td>
-                <td>${escaparHTML(insumo.nombre)}</td>
+                <td>${escaparHTML(compra.folio)}</td>
+                <td>${escaparHTML(nombreProveedor)}</td>
+                <td>${escaparHTML(compra.fecha)}</td>
+                <td>${moneda(compra.total)}</td>
+                <td>${escaparHTML(compra.estado)}</td>
             </tr>
         `).join("");
+
     }
 
     // ======================================
-    // HISTORIAL
+    // DESEMPEÑO DE PROVEEDORES
     // ======================================
 
-    function renderizarHistorial(compras) {
-        if (!compras || !compras.length) {
-            $("tablaHistorial").innerHTML = `
-                <tr><td colspan="4">No hay compras registradas.</td></tr>
+    function renderizarDesempeno() {
+
+        const cuerpo = document.querySelector(
+            "#tab-desempeno tbody"
+        );
+
+        if (!cuerpo) return;
+
+        if (!proveedores.length) {
+
+            cuerpo.innerHTML = `
+                <tr>
+                    <td colspan="4" class="tabla-vacia">
+                        No hay información disponible.
+                    </td>
+                </tr>
             `;
+
             return;
         }
 
-        $("tablaHistorial").innerHTML = compras.map(c => `
+        cuerpo.innerHTML = proveedores.map(p => `
             <tr>
-                <td>${escaparHTML(c.folio)}</td>
-                <td>${escaparHTML(c.fecha)}</td>
-                <td>${moneda(c.total)}</td>
-                <td>${escaparHTML(c.estado)}</td>
+                <td>${escaparHTML(p.nombre)}</td>
+                <td>${numero(p.compras)}</td>
+                <td>${moneda(p.gasto)}</td>
+                <td>Consulta historial</td>
             </tr>
         `).join("");
-    }
 
-    function actualizarSelectHistorial() {
-        const select = $("filtroHistorialProveedor");
-        const anterior = select.value;
-
-        select.innerHTML = `<option value="">Selecciona un proveedor</option>`;
-
-        proveedores.forEach(p => {
-            const opcion = document.createElement("option");
-            opcion.value = p.id;
-            opcion.textContent = p.nombre;
-            select.appendChild(opcion);
-        });
-
-        if ([...select.options].some(o => o.value === anterior)) {
-            select.value = anterior;
-        }
     }
 
     // ======================================
-    // MODAL: NUEVO PROVEEDOR
+    // BUSCADOR
+    // ======================================
+
+    $("buscarProveedor").addEventListener("input", () => {
+
+        clearTimeout(busquedaTimer);
+
+        const busqueda = $("buscarProveedor")
+            .value.trim().toLowerCase();
+
+        busquedaTimer = setTimeout(() => {
+
+            const filtrados = proveedores.filter(p => {
+
+                const texto = [
+                    p.nombre,
+                    p.telefono,
+                    p.correo,
+                    p.direccion,
+                    p.estado
+                ].join(" ").toLowerCase();
+
+                return texto.includes(busqueda);
+
+            });
+
+            renderizarTablaFiltrada(filtrados);
+
+        }, 200);
+
+    });
+
+    function renderizarTablaFiltrada(lista) {
+
+        const originales = proveedores;
+
+        proveedores = lista;
+        renderizarProveedores();
+        proveedores = originales;
+
+    }
+
+    // ======================================
+    // EVENTOS DE TABLA
+    // ======================================
+
+    tabla.addEventListener("click", evento => {
+
+        const boton = evento.target.closest("button");
+
+        if (boton) {
+
+            const id = Number(boton.dataset.id);
+
+            if (boton.classList.contains("btn-ver")) {
+                consultarProveedor(id);
+            }
+
+            if (boton.classList.contains("btn-editar")) {
+                editarProveedor(id);
+            }
+
+            if (boton.classList.contains("btn-estado")) {
+                cambiarEstado(id, boton.dataset.estado);
+            }
+
+            return;
+        }
+
+        const fila = evento.target.closest(".fila-proveedor");
+
+        if (fila) {
+            consultarProveedor(Number(fila.dataset.id));
+        }
+
+    });
+
+    // ======================================
+    // MODAL
     // ======================================
 
     function abrirModal() {
-        $("modalProveedor").classList.add("visible");
+
+        modal.classList.add("active");
+        document.body.style.overflow = "hidden";
+
     }
 
     function cerrarModal() {
-        $("modalProveedor").classList.remove("visible");
-        $("formProveedor").reset();
+
+        modal.classList.remove("active");
+        document.body.style.overflow = "";
+
+        formulario.reset();
+
         $("idProveedor").value = "";
-        $("buscarInsumo").value = "";
-        renderizarSelectorInsumos([]);
+
+        $("tituloModal").textContent =
+            "Registrar proveedor";
+
+        renderizarInsumos([]);
+
     }
 
-    function nuevoProveedor() {
-        $("formProveedor").reset();
+    $("btnNuevoProveedor").addEventListener("click", () => {
+
+        formulario.reset();
+
         $("idProveedor").value = "";
-        $("estadoProveedor").value = "Activo";
-        $("buscarInsumo").value = "";
+        $("estado").value = "Activo";
 
-        $("tituloModalProveedor").innerHTML =
-            '<i class="bi bi-person-plus"></i> Nuevo proveedor';
+        $("tituloModal").textContent =
+            "Registrar proveedor";
 
-        renderizarSelectorInsumos([]);
+        renderizarInsumos([]);
+
         abrirModal();
-    }
 
-    // ======================================
-    // MODAL: EDITAR PROVEEDOR
-    // ======================================
+    });
 
-    async function editarProveedor(id) {
-        try {
-            cargar(true);
+    $("cerrarModal").addEventListener("click", cerrarModal);
+    $("cancelarModal").addEventListener("click", cerrarModal);
 
-            const resultado = await peticion(
-                API_DETALLE_PROVEEDOR.replace("/0", `/${id}`)
-            );
+    modal.addEventListener("click", evento => {
 
-            const p = resultado.proveedor;
-
-            $("idProveedor").value = p.id;
-            $("nombreProveedor").value = p.nombre;
-            $("telefonoProveedor").value = p.telefono;
-            $("correoProveedor").value = p.correo;
-            $("direccionProveedor").value = p.direccion;
-            $("estadoProveedor").value = p.estado;
-            $("buscarInsumo").value = "";
-
-            $("tituloModalProveedor").innerHTML =
-                '<i class="bi bi-pencil-square"></i> Editar proveedor';
-
-            renderizarSelectorInsumos(
-                resultado.insumos.map(insumo => insumo.id)
-            );
-
-            abrirModal();
-
-        } catch (error) {
-            mostrarToast(error.message);
-        } finally {
-            cargar(false);
+        if (evento.target === modal) {
+            cerrarModal();
         }
-    }
+
+    });
+
+    document.addEventListener("keydown", evento => {
+
+        if (
+            evento.key === "Escape" &&
+            modal.classList.contains("active")
+        ) {
+            cerrarModal();
+        }
+
+    });
 
     // ======================================
-    // GUARDAR / ACTUALIZAR
+    // REGISTRAR PROVEEDOR
     // ======================================
 
-    async function guardarProveedor(evento) {
+    formulario.addEventListener("submit", async evento => {
+
         evento.preventDefault();
 
         const id = $("idProveedor").value;
 
+        const insumos = obtenerInsumosSeleccionados();
+
+        if (insumos.length !== 2) {
+
+            mostrarToast(
+                "Debes seleccionar exactamente dos insumos."
+            );
+
+            return;
+
+        }
+
         const datos = {
-            nombre: $("nombreProveedor").value.trim(),
-            telefono: $("telefonoProveedor").value.trim(),
-            correo: $("correoProveedor").value.trim(),
-            direccion: $("direccionProveedor").value.trim(),
-            estado: $("estadoProveedor").value,
-            insumos: obtenerInsumosSeleccionados()
+
+            nombre: $("nombre").value.trim(),
+
+            telefono: $("telefono").value.trim(),
+
+            correo: $("correo").value.trim(),
+
+            direccion: $("direccion").value.trim(),
+
+            estado: $("estado").value,
+
+            insumos: insumos
+
         };
 
         if (!datos.nombre) {
@@ -523,254 +797,222 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const boton = $("formProveedor").querySelector(
-            'button[type="submit"]'
-        );
+        if (!datos.telefono) {
+            mostrarToast("El teléfono es obligatorio.");
+            return;
+        }
+
+        if (!datos.direccion) {
+            mostrarToast("La dirección es obligatoria.");
+            return;
+        }
+
+        const boton = $("btnGuardarProveedor");
 
         boton.disabled = true;
-        cargar(true);
+        boton.textContent = "Guardando...";
 
         try {
-            if (id) {
-                await peticion(`${API_PROVEEDORES}/${id}`, {
-                    method: "PUT",
-                    body: JSON.stringify(datos)
-                });
 
-                mostrarToast("Proveedor actualizado correctamente.");
-            } else {
-                await peticion(API_PROVEEDORES, {
-                    method: "POST",
+            const resultado = await peticion(
+                id
+                    ? `${API_PROVEEDORES}/${id}`
+                    : API_PROVEEDORES,
+                {
+                    method: id ? "PUT" : "POST",
                     body: JSON.stringify(datos)
-                });
-
-                mostrarToast("Proveedor registrado correctamente.");
-            }
+                }
+            );
 
             cerrarModal();
+
             proveedorSeleccionado = null;
+
             await cargarProveedores();
 
+            mostrarToast(
+                resultado.mensaje ||
+                (id
+                    ? "Proveedor actualizado correctamente."
+                    : "Proveedor registrado correctamente.")
+            );
+
         } catch (error) {
+
             mostrarToast(error.message);
+
         } finally {
+
             boton.disabled = false;
-            cargar(false);
+
+            boton.innerHTML =
+                '<i class="fas fa-save"></i> Guardar proveedor';
+
         }
+
+    });
+
+    // ======================================
+    // EDITAR PROVEEDOR
+    // ======================================
+
+    async function editarProveedor(id) {
+
+        try {
+
+            mostrarCarga(true);
+
+            const resultado = await peticion(
+                `${API_PROVEEDORES}/${id}`
+            );
+
+            const p = resultado.proveedor;
+
+            formulario.reset();
+
+            $("idProveedor").value = p.id;
+
+            $("nombre").value = p.nombre || "";
+
+            $("telefono").value = p.telefono || "";
+
+            $("correo").value = p.correo || "";
+
+            $("direccion").value = p.direccion || "";
+
+            $("estado").value = p.estado || "Activo";
+
+            $("tituloModal").textContent =
+                "Editar proveedor";
+
+            const insumosSeleccionados =
+                (resultado.insumos || []).map(i => i.id);
+
+            renderizarInsumos(insumosSeleccionados);
+
+            abrirModal();
+
+        } catch (error) {
+
+            mostrarToast(error.message);
+
+        } finally {
+
+            mostrarCarga(false);
+
+        }
+
     }
+
+    $("btnEditarDetalle").addEventListener("click", () => {
+
+        if (proveedorSeleccionado) {
+            editarProveedor(proveedorSeleccionado.id);
+        }
+
+    });
 
     // ======================================
     // CAMBIAR ESTADO
     // ======================================
 
-    function solicitarCambioEstado(id) {
-        const p = proveedores.find(x => Number(x.id) === Number(id));
-        if (!p) return;
+    async function cambiarEstado(id, estadoActual) {
 
-        idEstadoPendiente = p.id;
-        estadoPendiente = p.estado === "Activo" ? "Inactivo" : "Activo";
+        const nuevoEstado = estadoActual === "Activo"
+            ? "Inactivo"
+            : "Activo";
 
-        $("tituloConfirmacion").textContent =
-            estadoPendiente === "Inactivo"
-                ? "Desactivar proveedor"
-                : "Activar proveedor";
+        const aceptado = await confirmar(
+            `¿Deseas cambiar el estado del proveedor a ${nuevoEstado}?`
+        );
 
-        $("mensajeConfirmacion").textContent =
-            `¿Deseas cambiar el estado de ${p.nombre} a ${estadoPendiente}?`;
-
-        $("modalEstadoProveedor").classList.add("visible");
-    }
-
-    async function confirmarCambioEstado() {
-        if (!idEstadoPendiente) return;
-
-        cargar(true);
+        if (!aceptado) return;
 
         try {
-            await peticion(
-                API_ESTADO_PROVEEDOR.replace(
-                    "/0/estado",
-                    `/${idEstadoPendiente}/estado`
-                ),
+
+            mostrarCarga(true);
+
+            const resultado = await peticion(
+                `${API_PROVEEDORES}/${id}/estado`,
                 {
                     method: "PATCH",
-                    body: JSON.stringify({estado: estadoPendiente})
+                    body: JSON.stringify({
+                        estado: nuevoEstado
+                    })
                 }
             );
 
-            $("modalEstadoProveedor").classList.remove("visible");
             proveedorSeleccionado = null;
 
-            mostrarToast("Estado actualizado correctamente.");
             await cargarProveedores();
 
+            mostrarToast(
+                resultado.mensaje ||
+                "Estado actualizado correctamente."
+            );
+
         } catch (error) {
+
             mostrarToast(error.message);
+
         } finally {
-            idEstadoPendiente = null;
-            estadoPendiente = null;
-            cargar(false);
+
+            mostrarCarga(false);
+
         }
-    }
 
-    // ======================================
-    // DESEMPEÑO
-    // ======================================
-
-    async function cargarDesempeno() {
-        try {
-            const resultado = await peticion(API_PROVEEDORES);
-            const datos = resultado.proveedores
-                .filter(p => Number(p.gasto) > 0)
-                .sort((a, b) => b.gasto - a.gasto);
-
-            if (graficaDesempeno) {
-                graficaDesempeno.destroy();
-            }
-
-            graficaDesempeno = new Chart($("graficaDesempeno"), {
-                type: "bar",
-                data: {
-                    labels: datos.map(p => p.nombre),
-                    datasets: [{
-                        label: "Gasto acumulado",
-                        data: datos.map(p => p.gasto),
-                        backgroundColor: "#8b1725",
-                        borderRadius: 7
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {display: false},
-                        tooltip: {
-                            callbacks: {
-                                label: ctx => moneda(ctx.raw)
-                            }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                callback: v => "$" + Number(v).toLocaleString("es-MX")
-                            }
-                        }
-                    }
-                }
-            });
-
-        } catch (error) {
-            mostrarToast(error.message);
-        }
     }
 
     // ======================================
     // PESTAÑAS
     // ======================================
 
-    function cambiarTab(nombre) {
-        document.querySelectorAll(".prov-tab").forEach(tab => {
-            tab.classList.toggle("activo", tab.dataset.tab === nombre);
+    document.querySelectorAll(".tab-btn").forEach(boton => {
+
+        boton.addEventListener("click", () => {
+
+            document.querySelectorAll(".tab-btn")
+                .forEach(btn => btn.classList.remove("active"));
+
+            document.querySelectorAll(".tab-content")
+                .forEach(tab => tab.classList.remove("active"));
+
+            boton.classList.add("active");
+
+            const nombre = boton.dataset.tab;
+
+            $(`tab-${nombre}`).classList.add("active");
+
         });
 
-        document.querySelectorAll(".prov-vista").forEach(vista => {
-            vista.classList.remove("activa");
-        });
-
-        const vistas = {
-            proveedores: "vistaProveedores",
-            historial: "vistaHistorial",
-            desempeno: "vistaDesempeno"
-        };
-
-        $(vistas[nombre]).classList.add("activa");
-
-        if (nombre === "desempeno") {
-            cargarDesempeno();
-        }
-    }
-
-    // ======================================
-    // EVENTOS
-    // ======================================
-
-    $("btnNuevoProveedor").addEventListener("click", nuevoProveedor);
-    $("cerrarModalProveedor").addEventListener("click", cerrarModal);
-    $("cancelarModalProveedor").addEventListener("click", cerrarModal);
-
-    $("formProveedor").addEventListener("submit", guardarProveedor);
-
-    $("listaInsumosProveedor").addEventListener("change", actualizarContadorInsumos);
-
-    $("buscarInsumo").addEventListener("input", () => {
-        const seleccionados = obtenerInsumosSeleccionados();
-        renderizarSelectorInsumos(seleccionados);
-    });
-
-    $("tablaProveedores").addEventListener("click", evento => {
-        const boton = evento.target.closest("button[data-accion]");
-
-        if (!boton) {
-            const fila = evento.target.closest("tr[data-id]");
-            if (fila) seleccionarProveedor(fila.dataset.id);
-            return;
-        }
-
-        const id = boton.dataset.id;
-
-        if (boton.dataset.accion === "ver") seleccionarProveedor(id);
-        if (boton.dataset.accion === "editar") editarProveedor(id);
-        if (boton.dataset.accion === "estado") solicitarCambioEstado(id);
-    });
-
-    $("confirmarCambioEstado").addEventListener(
-        "click",
-        confirmarCambioEstado
-    );
-
-    $("cancelarCambioEstado").addEventListener("click", () => {
-        $("modalEstadoProveedor").classList.remove("visible");
-        idEstadoPendiente = null;
-        estadoPendiente = null;
-    });
-
-    $("filtroEstado").addEventListener("change", cargarProveedores);
-
-    let temporizadorBusqueda;
-
-    $("buscarProveedor").addEventListener("input", () => {
-        clearTimeout(temporizadorBusqueda);
-        temporizadorBusqueda = setTimeout(cargarProveedores, 350);
-    });
-
-    $("filtroHistorialProveedor").addEventListener("change", evento => {
-        if (evento.target.value) {
-            seleccionarProveedor(evento.target.value);
-        }
-    });
-
-    document.querySelectorAll(".prov-tab").forEach(tab => {
-        tab.addEventListener("click", () => cambiarTab(tab.dataset.tab));
     });
 
     // ======================================
-    // INICIALIZAR
+    // INICIALIZACIÓN
     // ======================================
 
     async function iniciar() {
-        cargar(true);
 
         try {
-            await cargarCatalogoInsumos();
+
+            mostrarCarga(true);
+
+            await cargarInsumos();
+
             await cargarProveedores();
+
         } catch (error) {
-            console.error(error);
+
+            console.error("ERROR INICIAL PROVEEDORES:", error);
+
             mostrarToast(error.message);
+
         } finally {
-            cargar(false);
+
+            mostrarCarga(false);
+
         }
+
     }
 
     iniciar();
