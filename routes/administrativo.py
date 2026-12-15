@@ -419,7 +419,7 @@ def api_ventas_administrador():
 
     rol = str(session.get("rol", "")).strip().lower()
 
-    if rol not in ["Administrador", "gerente"]:
+    if rol not in ["administrador", "gerente"]:
         return jsonify({
             "ok": False,
             "mensaje": "No tienes permiso."
