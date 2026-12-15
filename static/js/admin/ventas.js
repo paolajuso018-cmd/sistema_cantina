@@ -1,4 +1,9 @@
+
 document.addEventListener("DOMContentLoaded", () => {
+
+    // ==========================================
+    // FUNCIONES GENERALES
+    // ==========================================
 
     const elemento = id => document.getElementById(id);
 
@@ -19,54 +24,134 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const toast = mensaje => {
         const caja = elemento("ventasToast");
-        if (!caja) return;
+
+        if (!caja) {
+            console.warn(mensaje);
+            return;
+        }
 
         caja.textContent = mensaje;
         caja.classList.add("visible");
 
-        setTimeout(() => caja.classList.remove("visible"), 3000);
+        setTimeout(() => {
+            caja.classList.remove("visible");
+        }, 3500);
     };
 
 
     // ==========================================
-    // CARGAR INFORMACIÓN DE MYSQL
+    // VERIFICAR URL DE LA API
     // ==========================================
 
-        async function cargarVentas() {
+    if (typeof URL_API_VENTAS === "undefined") {
+        console.error("No se encontró URL_API_VENTAS.");
+        toast("No se configuró la dirección de ventas.");
+        return;
+    }
 
-        const periodo = elemento("periodoVentas")?.value || "hoy";
 
-        try {
+    // ==========================================
+    // CONSULTAR INFORMACIÓN DE MYSQL
+    // ==========================================
 
-            const respuesta = await fetch(
-                `${URL_API_VENTAS}?periodo=${encodeURIComponent(periodo)}`,
-                {
-                    method: "GET",
-                    headers: {
-                        "Accept": "application/json"
-                    },
-                    credentials: "same-origin"
-                }
-            );
+    async function obtenerVentas() {
 
-            const datos = await respuesta.json();
+        const periodo =
+            elemento("periodoVentas")?.value || "hoy";
 
-            if (!respuesta.ok || !datos.ok) {
+        const separador = URL_API_VENTAS.includes("?")
+            ? "&"
+            : "?";
+
+        const url = `${URL_API_VENTAS}${separador}periodo=${encodeURIComponent(periodo)}`;
+
+        const respuesta = await fetch(url, {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            },
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+        const contenido = await respuesta.text();
+
+        // Comprobar que Flask devuelva JSON
+        const tipo = respuesta.headers.get("content-type") || "";
+
+        if (!tipo.toLowerCase().includes("application/json")) {
+
+            console.error("RESPUESTA INCORRECTA DE FLASK:", {
+                url: url,
+                urlFinal: respuesta.url,
+                estado: respuesta.status,
+                tipo: tipo,
+                contenido: contenido.substring(0, 2000)
+            });
+
+            if (respuesta.redirected) {
                 throw new Error(
-                    datos.mensaje || "No se pudieron cargar las ventas."
+                    "Tu sesión expiró o Flask te redirigió a otra página. Inicia sesión nuevamente."
                 );
             }
 
-            dibujarIndicadores(datos.indicadores);
-            dibujarGrafica(datos.ventas_hora);
-            dibujarPagos(datos.pagos, datos.indicadores.ventas_dia);
-            dibujarProductos(datos.top_productos);
-            dibujarCuentas(datos.cuentas);
-            dibujarUltimasVentas(datos.ultimas_ventas);
+            throw new Error(
+                `La API devolvió HTML en lugar de JSON. Código HTTP: ${respuesta.status}. Revisa la consola F12.`
+            );
+        }
+
+        let datos;
+
+        try {
+            datos = JSON.parse(contenido);
+        } catch (error) {
+
+            console.error("JSON INVÁLIDO:", contenido);
+
+            throw new Error(
+                "La respuesta del servidor contiene JSON inválido."
+            );
+        }
+
+        if (!respuesta.ok || !datos.ok) {
+            throw new Error(
+                datos.mensaje || "No se pudieron consultar las ventas."
+            );
+        }
+
+        return datos;
+    }
+
+
+    // ==========================================
+    // CARGAR INFORMACIÓN
+    // ==========================================
+
+    async function cargarVentas() {
+
+        try {
+
+            const datos = await obtenerVentas();
+
+            dibujarIndicadores(datos.indicadores || {});
+
+            dibujarGrafica(datos.ventas_hora || {});
+
+            dibujarPagos(
+                datos.pagos || [],
+                datos.indicadores?.ventas_dia || 0
+            );
+
+            dibujarProductos(datos.top_productos || []);
+
+            dibujarCuentas(datos.cuentas || []);
+
+            dibujarUltimasVentas(datos.ultimas_ventas || []);
 
         } catch (error) {
 
             console.error("ERROR VENTAS ADMIN:", error);
+
             toast(error.message);
 
         }
@@ -79,13 +164,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function dibujarIndicadores(datos) {
 
-        elemento("ventasDia").textContent = dinero(datos.ventas_dia);
+        if (elemento("ventasDia")) {
+            elemento("ventasDia").textContent =
+                dinero(datos.ventas_dia);
+        }
 
-        elemento("numeroVentas").textContent = datos.numero_ventas;
+        if (elemento("numeroVentas")) {
+            elemento("numeroVentas").textContent =
+                Number(datos.numero_ventas || 0);
+        }
 
-        elemento("productosVendidos").textContent = datos.productos_vendidos;
+        if (elemento("productosVendidos")) {
+            elemento("productosVendidos").textContent =
+                Number(datos.productos_vendidos || 0);
+        }
 
-        elemento("cuentasAbiertas").textContent = datos.cuentas_abiertas;
+        if (elemento("cuentasAbiertas")) {
+            elemento("cuentasAbiertas").textContent =
+                Number(datos.cuentas_abiertas || 0);
+        }
 
     }
 
@@ -98,7 +195,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const horas = [10, 12, 14, 16, 18, 20, 22];
 
-        const valores = horas.map(hora => Number(datos[hora] || 0));
+        const valores = horas.map(hora =>
+            Number(datos[hora] || 0)
+        );
 
         const maximo = Math.max(...valores, 100);
 
@@ -108,17 +207,34 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const y = 175 - (valor / maximo) * 145;
 
-            return `${x},${y}`;
+            return { x, y, valor, hora: horas[indice] };
 
         });
 
-        const linea = puntos.join(" ");
+        const linea = puntos
+            .map(p => `${p.x},${p.y}`)
+            .join(" ");
 
-        const area = `M${puntos[0]} L${puntos.slice(1).join(" L")} L488,180 L8,180 Z`;
+        const area =
+            `M${puntos.map(p => `${p.x},${p.y}`).join(" L")} L488,180 L8,180 Z`;
 
         elemento("lineaVentas")?.setAttribute("points", linea);
 
         elemento("areaVentasGrafica")?.setAttribute("d", area);
+
+        const grupo = document.querySelector(
+            ".grafica-linea .puntos"
+        );
+
+        if (grupo) {
+
+            grupo.innerHTML = puntos.map(p => `
+                <circle cx="${p.x}" cy="${p.y}" r="5">
+                    <title>${p.hora}:00 - ${dinero(p.valor)}</title>
+                </circle>
+            `).join("");
+
+        }
 
     }
 
@@ -130,25 +246,29 @@ document.addEventListener("DOMContentLoaded", () => {
     function dibujarPagos(pagos, totalVentas) {
 
         const colores = {
-            "Efectivo": "#8f1024",
-            "Tarjeta": "#e5a300",
-            "Transferencia": "#26983b"
+            efectivo: "#8f1024",
+            tarjeta: "#e5a300",
+            transferencia: "#26983b"
         };
 
-        const normalizar = metodo =>
-            String(metodo || "").toLowerCase();
+        const orden = [
+            "Efectivo",
+            "Tarjeta",
+            "Transferencia"
+        ];
 
-        const orden = ["Efectivo", "Tarjeta", "Transferencia"];
+        const normalizar = metodo =>
+            String(metodo || "").trim().toLowerCase();
 
         const lista = orden.map(metodo => {
 
-            const encontrado = pagos.find(
-                pago => normalizar(pago.metodo) === normalizar(metodo)
+            const encontrado = pagos.find(pago =>
+                normalizar(pago.metodo) === normalizar(metodo)
             );
 
             return {
                 metodo,
-                total: encontrado ? Number(encontrado.total) : 0
+                total: Number(encontrado?.total || 0)
             };
 
         });
@@ -170,63 +290,87 @@ document.addEventListener("DOMContentLoaded", () => {
 
             acumulado += porcentaje;
 
-            return `${colores[pago.metodo]} ${inicio}% ${acumulado}%`;
+            return `${colores[normalizar(pago.metodo)]} ${inicio}% ${acumulado}%`;
 
         });
 
-        elemento("graficaDona").style.background =
-            `conic-gradient(${segmentos.join(", ")})`;
+        const dona = elemento("graficaDona");
 
-        elemento("graficaDona").querySelector("b").textContent =
-            dinero(totalVentas);
+        if (dona) {
 
-        elemento("leyendaPagos").innerHTML = lista.map(pago => {
+            dona.style.background = totalPagado > 0
+                ? `conic-gradient(${segmentos.join(", ")})`
+                : "#e8dfd2";
 
-            const porcentaje = totalPagado > 0
-                ? pago.total / totalPagado * 100
-                : 0;
+            const centro = dona.querySelector("b");
 
-            const clase = pago.metodo.toLowerCase();
+            if (centro) {
+                centro.textContent = dinero(totalVentas);
+            }
 
-            return `
-                <li>
-                    <i class="${clase}"></i>
-                    ${pago.metodo}
-                    <b>${porcentaje.toFixed(1)}%</b>
-                </li>
-            `;
+        }
 
-        }).join("");
+        const leyenda = elemento("leyendaPagos");
+
+        if (leyenda) {
+
+            leyenda.innerHTML = lista.map(pago => {
+
+                const porcentaje = totalPagado > 0
+                    ? pago.total / totalPagado * 100
+                    : 0;
+
+                return `
+                    <li>
+                        <i class="${normalizar(pago.metodo)}"></i>
+                        ${escapar(pago.metodo)}
+                        <b>${porcentaje.toFixed(1)}%</b>
+                    </li>
+                `;
+
+            }).join("");
+
+        }
 
     }
 
 
     // ==========================================
-    // TOP 5 PRODUCTOS
+    // TOP 5 PRODUCTOS MÁS VENDIDOS
     // ==========================================
 
     function dibujarProductos(productos) {
 
         const lista = elemento("listaTopProductos");
 
+        if (!lista) return;
+
         if (!productos.length) {
-            lista.innerHTML = "<li>No hay productos vendidos en este periodo.</li>";
+
+            lista.innerHTML = `
+                <li>No hay productos vendidos en este periodo.</li>
+            `;
+
             return;
         }
 
-        lista.innerHTML = productos.map((producto, indice) => {
+        const clases = ["p1", "p2", "p3", "p4", "p5"];
 
-            const clases = ["p1", "p2", "p3", "p4", "p5"];
+        lista.innerHTML = productos.map((producto, indice) => {
 
             return `
                 <li>
-                    <span class="producto ${clases[indice]}">
+
+                    <span class="producto ${clases[indice] || "p5"}">
                         <i class="bi bi-cup-straw"></i>
                     </span>
 
                     <b>${escapar(producto.nombre)}</b>
 
-                    <strong>${producto.cantidad} ventas</strong>
+                    <strong>
+                        ${Number(producto.cantidad || 0)} unidades
+                    </strong>
+
                 </li>
             `;
 
@@ -236,14 +380,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // ==========================================
-    // TIEMPO DE CUENTAS ABIERTAS
+    // CALCULAR TIEMPO DE CUENTAS
     // ==========================================
 
     function calcularTiempo(fecha) {
 
         if (!fecha) return "-";
 
-        const inicio = new Date(fecha.replace(" ", "T"));
+        const inicio = new Date(
+            String(fecha).replace(" ", "T")
+        );
+
+        if (Number.isNaN(inicio.getTime())) return "-";
 
         const minutos = Math.max(
             0,
@@ -251,6 +399,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         const horas = Math.floor(minutos / 60);
+
         const restantes = minutos % 60;
 
         return horas > 0
@@ -266,14 +415,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function dibujarCuentas(cuentas) {
 
-        const tabla = elemento("contadorCuentas").textContent = cuentas.length;
+        const tabla = elemento("tablaCuentasAbiertas");
+
+        if (!tabla) return;
+
+        // Actualizar contador
+        const contador = elemento("contadorCuentas");
+
+        if (contador) {
+            contador.textContent = cuentas.length;
+        }
 
         if (!cuentas.length) {
+
             tabla.innerHTML = `
                 <tr>
-                    <td colspan="6">No hay cuentas abiertas.</td>
+                    <td colspan="6">
+                        No hay cuentas abiertas.
+                    </td>
                 </tr>
             `;
+
             return;
         }
 
@@ -284,10 +446,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 : "Barra";
 
             const fecha = cuenta.fecha_venta
-                ? new Date(cuenta.fecha_venta.replace(" ", "T"))
+                ? new Date(
+                    String(cuenta.fecha_venta).replace(" ", "T")
+                )
                 : null;
 
-            const apertura = fecha
+            const apertura = fecha && !Number.isNaN(fecha.getTime())
                 ? fecha.toLocaleTimeString("es-MX", {
                     hour: "2-digit",
                     minute: "2-digit"
@@ -296,22 +460,41 @@ document.addEventListener("DOMContentLoaded", () => {
 
             return `
                 <tr>
-                    <td>${escapar(cuenta.tipo_cuenta)}</td>
-
-                    <td>${escapar(cuenta.folio || nombre)}</td>
-
-                    <td>${dinero(cuenta.total)}</td>
-
-                    <td>${apertura}</td>
-
-                    <td>${calcularTiempo(cuenta.fecha_venta)}</td>
 
                     <td>
-                        <button class="btn-ver"
-                            data-id="${cuenta.id_venta}">
-                            <i class="bi bi-eye"></i> Ver
+                        ${escapar(cuenta.tipo_cuenta || "Barra")}
+                    </td>
+
+                    <td>
+                        ${escapar(nombre)}
+                        /
+                        ${escapar(cuenta.folio || "Sin folio")}
+                    </td>
+
+                    <td>
+                        ${dinero(cuenta.total)}
+                    </td>
+
+                    <td>
+                        ${apertura}
+                    </td>
+
+                    <td>
+                        ${calcularTiempo(cuenta.fecha_venta)}
+                    </td>
+
+                    <td>
+                        <button
+                            class="btn-ver"
+                            type="button"
+                            data-id="${Number(cuenta.id_venta)}">
+
+                            <i class="bi bi-eye"></i>
+                            Ver
+
                         </button>
                     </td>
+
                 </tr>
             `;
 
@@ -321,19 +504,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // ==========================================
-    // ÚLTIMAS VENTAS
+    // ÚLTIMAS VENTAS REALIZADAS
     // ==========================================
 
     function dibujarUltimasVentas(ventas) {
 
         const tabla = elemento("tablaUltimasVentas");
 
+        if (!tabla) return;
+
         if (!ventas.length) {
+
             tabla.innerHTML = `
                 <tr>
-                    <td colspan="6">No hay ventas registradas en este periodo.</td>
+                    <td colspan="6">
+                        No hay ventas registradas en este periodo.
+                    </td>
                 </tr>
             `;
+
             return;
         }
 
@@ -345,12 +534,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
             return `
                 <tr>
-                    <td>${escapar(venta.folio || venta.id_venta)}</td>
-                    <td>${escapar(lugar)}</td>
-                    <td>${dinero(venta.total)}</td>
-                    <td>${escapar(venta.metodo_pago)}</td>
-                    <td>${escapar(venta.empleado)}</td>
-                    <td>${escapar(venta.hora)} h</td>
+
+                    <td>
+                        ${escapar(venta.folio || venta.id_venta)}
+                    </td>
+
+                    <td>
+                        ${escapar(lugar)}
+                    </td>
+
+                    <td>
+                        ${dinero(venta.total)}
+                    </td>
+
+                    <td>
+                        ${escapar(venta.metodo_pago || "No registrado")}
+                    </td>
+
+                    <td>
+                        ${escapar(venta.empleado || "No disponible")}
+                    </td>
+
+                    <td>
+                        ${escapar(venta.hora || "-")} h
+                    </td>
+
                 </tr>
             `;
 
@@ -363,128 +571,172 @@ document.addEventListener("DOMContentLoaded", () => {
     // FILTRO DE PERIODO
     // ==========================================
 
-    elemento("periodoVentas")?.addEventListener("change", cargarVentas);
+    elemento("periodoVentas")?.addEventListener(
+        "change",
+        cargarVentas
+    );
 
 
     // ==========================================
-    // EXPORTAR INFORMACIÓN REAL A CSV
+    // EXPORTAR REPORTE CSV
     // ==========================================
 
-    elemento("exportarVentas")?.addEventListener("click", async () => {
+    elemento("exportarVentas")?.addEventListener(
+        "click",
+        async () => {
 
-        try {
+            try {
 
-            const periodo = elemento("periodoVentas")?.value || "hoy";
+                const datos = await obtenerVentas();
 
-            const respuesta = await fetch(`${URL_API_VENTAS}periodo=${encodeURIComponent(periodo)}`);
+                const filas = [
 
-            const datos = await respuesta.json();
+                    ["Indicador", "Valor"],
 
-            if (!respuesta.ok || !datos.ok) {
-                throw new Error("No se pudo exportar la información.");
+                    [
+                        "Ventas del periodo",
+                        datos.indicadores.ventas_dia
+                    ],
+
+                    [
+                        "Número de ventas",
+                        datos.indicadores.numero_ventas
+                    ],
+
+                    [
+                        "Productos vendidos",
+                        datos.indicadores.productos_vendidos
+                    ],
+
+                    [
+                        "Cuentas abiertas",
+                        datos.indicadores.cuentas_abiertas
+                    ],
+
+                    [],
+
+                    ["Últimas ventas"],
+
+                    [
+                        "Folio",
+                        "Lugar",
+                        "Total",
+                        "Método",
+                        "Empleado",
+                        "Hora"
+                    ]
+
+                ];
+
+                datos.ultimas_ventas.forEach(venta => {
+
+                    const lugar = venta.tipo_cuenta === "Mesa"
+                        ? venta.nombre_mesa || "Mesa"
+                        : "Barra";
+
+                    filas.push([
+
+                        venta.folio || venta.id_venta,
+                        lugar,
+                        venta.total,
+                        venta.metodo_pago,
+                        venta.empleado,
+                        venta.hora
+
+                    ]);
+
+                });
+
+                const csv = filas.map(fila =>
+
+                    fila.map(valor =>
+                        `"${String(valor ?? "").replaceAll('"', '""')}"`
+                    ).join(",")
+
+                ).join("\r\n");
+
+                const archivo = new Blob(
+                    ["\uFEFF" + csv],
+                    {
+                        type: "text/csv;charset=utf-8"
+                    }
+                );
+
+                const url = URL.createObjectURL(archivo);
+
+                const enlace = document.createElement("a");
+
+                enlace.href = url;
+                enlace.download = "reporte_ventas_cantina.csv";
+
+                document.body.appendChild(enlace);
+
+                enlace.click();
+
+                enlace.remove();
+
+                URL.revokeObjectURL(url);
+
+                toast("Reporte exportado correctamente.");
+
+            } catch (error) {
+
+                console.error("ERROR EXPORTANDO:", error);
+
+                toast(error.message);
+
             }
 
-            const filas = [
-                ["Indicador", "Valor"],
-                ["Ventas", datos.indicadores.ventas_dia],
-                ["Número de ventas", datos.indicadores.numero_ventas],
-                ["Productos vendidos", datos.indicadores.productos_vendidos],
-                ["Cuentas abiertas", datos.indicadores.cuentas_abiertas],
-                [],
-                ["Últimas ventas"],
-                ["Folio", "Lugar", "Total", "Método", "Empleado", "Hora"]
-            ];
-
-            datos.ultimas_ventas.forEach(venta => {
-
-                filas.push([
-                    venta.folio,
-                    venta.nombre_mesa || venta.tipo_cuenta,
-                    venta.total,
-                    venta.metodo_pago,
-                    venta.empleado,
-                    venta.hora
-                ]);
-
-            });
-
-            const csv = filas.map(fila =>
-                fila.map(valor =>
-                    `"${String(valor ?? "").replaceAll('"', '""')}"`
-                ).join(",")
-            ).join("\r\n");
-
-            const archivo = new Blob(
-                ["\uFEFF" + csv],
-                { type: "text/csv;charset=utf-8" }
-            );
-
-            const url = URL.createObjectURL(archivo);
-
-            const enlace = document.createElement("a");
-
-            enlace.href = url;
-            enlace.download = "reporte_ventas_cantina.csv";
-            enlace.click();
-
-            URL.revokeObjectURL(url);
-
-            toast("Reporte exportado correctamente.");
-
-        } catch (error) {
-
-            toast(error.message);
-
         }
+    );
 
-    });
 
-
-    // CARGA INICIAL
-    cargarVentas();
-
-});
-
-// ==========================================
-// NAVEGACIÓN DE PESTAÑAS DE VENTAS
-// ==========================================
-
-document.addEventListener("DOMContentLoaded", function () {
+    // ==========================================
+    // NAVEGACIÓN DE PESTAÑAS
+    // ==========================================
 
     const botones = document.querySelectorAll(".tab-venta");
 
-    const indicadores = document.getElementById("indicadoresVentas");
-    const graficas = document.getElementById("graficasVentas");
-    const tablas = document.getElementById("tablasVentas");
+    const indicadores = elemento("indicadoresVentas");
 
-    if (!botones.length || !indicadores || !graficas || !tablas) {
-        console.error("No se encontraron las secciones de ventas.");
-        return;
-    }
+    const graficas = elemento("graficasVentas");
 
-    const panelesGraficas = graficas.querySelectorAll(".panel-ventas");
-    const panelesTablas = tablas.querySelectorAll(".panel-ventas");
+    const tablas = elemento("tablasVentas");
 
     function mostrarPestana(pestana) {
 
-        // Actualizar botón seleccionado
         botones.forEach(boton => {
+
             boton.classList.toggle(
                 "activo",
                 boton.dataset.tab === pestana
             );
+
         });
 
-        // Primero ocultar las secciones
+        if (!indicadores || !graficas || !tablas) return;
+
         indicadores.style.display = "none";
+
         graficas.style.display = "none";
+
         tablas.style.display = "none";
 
-        // RESUMEN: mostrar absolutamente todo
+        const panelesGraficas =
+            graficas.querySelectorAll(".panel-ventas");
+
+        const panelesTablas =
+            tablas.querySelectorAll(".panel-ventas");
+
+
+        // RESUMEN
+
         if (pestana === "resumen") {
 
             indicadores.style.display = "";
+
             graficas.style.display = "";
+
             tablas.style.display = "";
 
             panelesGraficas.forEach(panel => {
@@ -494,50 +746,77 @@ document.addEventListener("DOMContentLoaded", function () {
             panelesTablas.forEach(panel => {
                 panel.style.display = "";
             });
+
         }
 
+
         // CUENTAS ABIERTAS
+
         else if (pestana === "cuentas") {
 
             tablas.style.display = "block";
 
             panelesTablas.forEach((panel, indice) => {
-                panel.style.display = indice === 0 ? "" : "none";
+
+                panel.style.display =
+                    indice === 0 ? "" : "none";
+
             });
+
         }
 
+
         // HISTORIAL DE VENTAS
+
         else if (pestana === "historial") {
 
             tablas.style.display = "block";
 
             panelesTablas.forEach((panel, indice) => {
-                panel.style.display = indice === 1 ? "" : "none";
+
+                panel.style.display =
+                    indice === 1 ? "" : "none";
+
             });
+
         }
 
+
         // PRODUCTOS MÁS VENDIDOS
+
         else if (pestana === "productos") {
 
             graficas.style.display = "grid";
 
             panelesGraficas.forEach((panel, indice) => {
-                panel.style.display = indice === 2 ? "" : "none";
+
+                panel.style.display =
+                    indice === 2 ? "" : "none";
+
             });
+
         }
 
     }
 
-    // Eventos de los botones
+
     botones.forEach(boton => {
 
-        boton.addEventListener("click", function () {
-            mostrarPestana(this.dataset.tab);
+        boton.addEventListener("click", () => {
+
+            mostrarPestana(boton.dataset.tab);
+
         });
 
     });
 
-    // Iniciar en resumen
+
+    // ==========================================
+    // INICIAR PANEL
+    // ==========================================
+
     mostrarPestana("resumen");
+
+    cargarVentas();
 
 });
