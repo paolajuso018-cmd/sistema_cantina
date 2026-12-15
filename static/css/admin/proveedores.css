@@ -1,39 +1,21 @@
 /* =========================================================
-   LA CANTINA | PROVEEDORES Y COMPRAS
-   Estilos de pantalla + ventanas emergentes
+   LA CANTINA | PROVEEDORES
+   Diseño ajustado al formato de referencia
 ========================================================= */
-
-:root {
-    --cantina-vino: #790d1b;
-    --cantina-vino-oscuro: #560812;
-    --cantina-crema: #f5e9d1;
-    --cantina-panel: #fffaf0;
-    --cantina-dorado: #d5ad69;
-    --cantina-texto: #482b25;
-    --cantina-borde: #e5d5bd;
-    --cantina-sombra: 0 8px 25px rgba(63, 24, 20, .10);
-}
-
-.proveedores-container,
-.proveedores-container *,
-#modalCompra,
-#modalCompra *,
-#modalProveedor,
-#modalProveedor *,
-#modalDetalleCompra,
-#modalDetalleCompra * {
-    box-sizing: border-box;
-}
-
-/* CONTENEDOR GENERAL */
 
 .proveedores-container {
     width: 100%;
-    max-width: 1750px;
+    max-width: 1800px;
     margin: 0 auto;
     padding: 22px 26px 32px;
-    color: var(--cantina-texto);
+    color: #482b25;
     font-family: Georgia, "Times New Roman", serif;
+    box-sizing: border-box;
+}
+
+.proveedores-container *,
+#modalProveedor *, #modalCompra *, #modalDetalleCompra * {
+    box-sizing: border-box;
 }
 
 /* ENCABEZADO */
@@ -48,9 +30,13 @@
 
 .proveedores-container .page-header h1 {
     margin: 0 0 4px;
-    color: var(--cantina-vino);
+    color: #790d1b;
     font-size: clamp(25px, 2vw, 34px);
-    font-weight: 700;
+}
+
+.proveedores-container .page-header h1 > i {
+    margin-right: 10px;
+    font-size: .88em;
 }
 
 .proveedores-container .page-header p {
@@ -59,28 +45,36 @@
     font-size: 13px;
 }
 
-/* BOTONES PRINCIPALES */
+.proveedores-container .acciones-header {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* BOTONES */
 
 .proveedores-container .btn-primary,
-#modalCompra .btn-primary,
 #modalProveedor .btn-primary,
+#modalCompra .btn-primary,
 #modalDetalleCompra .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     border: 0;
     border-radius: 9px;
-    padding: 11px 18px;
-    background: var(--cantina-vino);
+    padding: 11px 17px;
+    background: #790d1b;
     color: #fff;
     font-weight: 700;
     cursor: pointer;
-    transition: background .2s, transform .2s;
 }
 
 .proveedores-container .btn-primary:hover,
-#modalCompra .btn-primary:hover,
 #modalProveedor .btn-primary:hover,
+#modalCompra .btn-primary:hover,
 #modalDetalleCompra .btn-primary:hover {
-    background: var(--cantina-vino-oscuro);
-    transform: translateY(-1px);
+    background: #560812;
 }
 
 /* INDICADORES */
@@ -89,7 +83,7 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 13px;
-    margin: 0 0 17px;
+    margin-bottom: 16px;
 }
 
 .proveedores-container .indicador-card {
@@ -101,7 +95,7 @@
     padding: 14px 17px;
     border: 1px solid rgba(120, 13, 27, .08);
     border-radius: 13px;
-    box-shadow: var(--cantina-sombra);
+    box-shadow: 0 5px 16px rgba(63, 24, 20, .08);
 }
 
 .proveedores-container .indicador-card:nth-child(1) {
@@ -128,7 +122,7 @@
     place-items: center;
     border-radius: 11px;
     background: rgba(121, 13, 27, .09);
-    color: var(--cantina-vino);
+    color: #790d1b;
     font-size: 21px;
 }
 
@@ -141,7 +135,7 @@
 
 .proveedores-container .indicador-card h2 {
     margin: 0;
-    color: var(--cantina-vino);
+    color: #790d1b;
     font-size: 22px;
 }
 
@@ -151,52 +145,91 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 9px;
-    margin-bottom: 15px;
+    margin-bottom: 14px;
 }
 
 .proveedores-container .tab-btn {
     min-height: 40px;
     padding: 10px 13px;
-    border: 1px solid var(--cantina-borde);
+    border: 1px solid #e5d5bd;
     border-radius: 9px;
     background: #fffaf2;
-    color: var(--cantina-vino);
+    color: #790d1b;
     font-weight: 700;
     cursor: pointer;
 }
 
+.proveedores-container .tab-btn i {
+    margin-right: 7px;
+}
+
 .proveedores-container .tab-btn.active {
-    background: var(--cantina-vino);
-    border-color: var(--cantina-vino);
+    background: #790d1b;
+    border-color: #790d1b;
     color: #fff;
 }
 
-.proveedores-container .tab-btn i {
-    margin-right: 6px;
+.proveedores-container .tab-content {
+    display: none;
 }
 
-/* FILTROS Y BÚSQUEDA */
+.proveedores-container .tab-content.active {
+    display: block;
+}
 
-.proveedores-container .barra-filtros,
-.proveedores-container .proveedores-filtros,
-.proveedores-container .filtros-proveedores {
+/* DIRECTORIO Y PANEL LATERAL */
+
+.proveedores-container .proveedores-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(300px, .95fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.proveedores-container .proveedores-listado,
+.proveedores-container .proveedor-detalle {
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid #e5d5bd;
+    border-radius: 13px;
+    background: #fffaf0;
+    box-shadow: 0 5px 16px rgba(63, 24, 20, .08);
+}
+
+.proveedores-container .seccion-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
     gap: 12px;
-    margin: 0 0 12px;
+    flex-wrap: wrap;
+    margin-bottom: 13px;
+}
+
+.proveedores-container .seccion-header h3 {
+    margin: 0 0 4px;
+    color: #790d1b;
+    font-size: 19px;
+}
+
+.proveedores-container .seccion-header p {
+    margin: 0;
+    color: #806b5c;
+    font-size: 12px;
 }
 
 .proveedores-container .busqueda-proveedor {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-width: 220px;
+    min-width: 205px;
     padding: 0 11px;
     border: 1px solid #d8c5ae;
     border-radius: 8px;
     background: #fff;
+}
+
+.proveedores-container .busqueda-proveedor i {
+    color: #790d1b;
 }
 
 .proveedores-container .busqueda-proveedor input {
@@ -208,49 +241,7 @@
     background: transparent;
 }
 
-/* PANELES Y DISTRIBUCIÓN */
-
-.proveedores-container .proveedores-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
-    align-items: start;
-    gap: 16px;
-}
-
-.proveedores-container .proveedores-listado,
-.proveedores-container .proveedor-detalle,
-.proveedores-container .historial-panel,
-.proveedores-container .desempeno-panel {
-    min-width: 0;
-    padding: 15px;
-    border: 1px solid var(--cantina-borde);
-    border-radius: 13px;
-    background: var(--cantina-panel);
-    box-shadow: var(--cantina-sombra);
-}
-
-.proveedores-container .seccion-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 13px;
-}
-
-.proveedores-container .seccion-header h3 {
-    margin: 0 0 4px;
-    color: var(--cantina-vino);
-    font-size: 19px;
-}
-
-.proveedores-container .seccion-header p {
-    margin: 0;
-    color: #806b5c;
-    font-size: 12px;
-}
-
-/* TABLAS */
+/* TABLA */
 
 .proveedores-container .tabla-responsive {
     width: 100%;
@@ -259,13 +250,13 @@
 
 .proveedores-container table {
     width: 100%;
+    min-width: 700px;
     border-collapse: separate;
     border-spacing: 0;
-    min-width: 620px;
 }
 
 .proveedores-container table thead {
-    background: var(--cantina-vino);
+    background: #790d1b;
     color: #fff;
 }
 
@@ -303,7 +294,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-width: 160px;
+    min-width: 165px;
 }
 
 .proveedores-container .proveedor-avatar,
@@ -315,7 +306,7 @@
     place-items: center;
     border-radius: 9px;
     background: #fff0d6;
-    color: var(--cantina-vino);
+    color: #790d1b;
 }
 
 .proveedores-container .estado-badge {
@@ -339,47 +330,49 @@
     color: #9a2222;
 }
 
-/* ICONOS DE ACCIONES */
-
-.proveedores-container .acciones-tabla {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-}
-
-.proveedores-container .acciones-tabla button,
-.proveedores-container td button[data-accion],
-.proveedores-container td button[data-ver-compra],
-.proveedores-container td button[data-quitar] {
-    width: 31px;
-    height: 31px;
-    min-width: 31px;
-    display: inline-grid;
-    place-items: center;
-    padding: 0;
-    border: 1px solid #d6a1a1;
-    border-radius: 8px;
-    background: #fffaf5;
-    color: var(--cantina-vino);
-    cursor: pointer;
-}
-
-.proveedores-container .acciones-tabla button:hover,
-.proveedores-container td button[data-accion]:hover,
-.proveedores-container td button[data-ver-compra]:hover,
-.proveedores-container td button[data-quitar]:hover {
-    background: var(--cantina-vino);
-    color: #fff;
-}
-
 .proveedores-container .tabla-vacia {
     padding: 24px;
     text-align: center;
     color: #8b786a;
 }
 
-/* PANEL LATERAL DEL PROVEEDOR */
+/* ICONOS DE ACCIONES */
+
+.proveedores-container #tablaProveedores td:last-child {
+    white-space: nowrap;
+    text-align: center;
+}
+
+.proveedores-container #tablaProveedores td:last-child > button,
+.proveedores-container #tablaProveedores .prov-acciones button {
+    width: 31px;
+    height: 31px;
+    min-width: 31px;
+    margin: 0 2px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d6a1a1;
+    border-radius: 8px;
+    background: #fffaf5;
+    color: #790d1b;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.proveedores-container #tablaProveedores td:last-child > button:hover,
+.proveedores-container #tablaProveedores .prov-acciones button:hover {
+    background: #790d1b;
+    color: #fff;
+}
+
+.proveedores-container #tablaProveedores td:last-child i {
+    display: inline-block;
+    line-height: 1;
+}
+
+/* DETALLE PROVEEDOR */
 
 .proveedores-container .proveedor-detalle {
     position: sticky;
@@ -391,23 +384,23 @@
     align-items: center;
     gap: 10px;
     padding-bottom: 13px;
-    border-bottom: 1px solid var(--cantina-borde);
+    border-bottom: 1px solid #e5d5bd;
 }
 
 .proveedores-container .detalle-header h3 {
     margin: 0 0 5px;
-    color: var(--cantina-vino);
+    color: #790d1b;
     font-size: 17px;
 }
 
 .proveedores-container .detalle-seccion {
     padding: 13px 0;
-    border-bottom: 1px solid var(--cantina-borde);
+    border-bottom: 1px solid #e5d5bd;
 }
 
 .proveedores-container .detalle-seccion h4 {
     margin: 0 0 9px;
-    color: var(--cantina-vino);
+    color: #790d1b;
     font-size: 14px;
 }
 
@@ -421,7 +414,7 @@
 }
 
 .proveedores-container .detalle-seccion p i {
-    color: var(--cantina-vino);
+    color: #790d1b;
 }
 
 .proveedores-container .insumo-chip {
@@ -434,53 +427,68 @@
     font-size: 12px;
 }
 
-.proveedores-container .btn-editar-detalle {
-    width: 100%;
+.proveedores-container .detalle-resumen-compras {
     margin-top: 13px;
+    padding: 12px;
+    border: 1px solid #ead8bd;
+    border-radius: 10px;
+    background: #fffaf0;
 }
 
-/* =========================================================
-   MODALES
-========================================================= */
+.proveedores-container .detalle-resumen-compras h4 {
+    margin: 0 0 10px;
+    color: #790d1b;
+    font-size: 15px;
+}
 
-#modalCompra.modal-overlay,
+.proveedores-container .detalle-resumen-compras h4 i {
+    margin-right: 6px;
+}
+
+.proveedores-container .resumen-compra-fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 7px;
+    padding: 9px 10px;
+    border-radius: 7px;
+    background: #fff0d6;
+    font-size: 12px;
+}
+
+.proveedores-container .resumen-compra-fila strong {
+    color: #790d1b;
+}
+
+/* MODALES */
+
 #modalProveedor.modal-overlay,
-#modalDetalleCompra.modal-overlay,
-#modalCompra,
-#modalProveedor,
-#modalDetalleCompra {
+#modalCompra.modal-overlay,
+#modalDetalleCompra.modal-overlay {
     position: fixed !important;
     inset: 0 !important;
     z-index: 99999 !important;
     display: none;
     align-items: center !important;
     justify-content: center !important;
-    padding: 22px !important;
+    padding: 20px !important;
     overflow-y: auto !important;
     background: rgba(35, 12, 13, .62) !important;
-    backdrop-filter: blur(5px);
+    backdrop-filter: blur(4px);
 }
 
-#modalCompra.visible,
 #modalProveedor.visible,
+#modalCompra.visible,
 #modalDetalleCompra.visible {
     display: flex !important;
 }
 
-/* TARJETA DEL MODAL */
-
-#modalCompra > div,
-#modalProveedor > div,
-#modalDetalleCompra > div,
-#modalCompra .modal-contenido,
-#modalCompra .modal-compra,
-#modalCompra .modal-content,
-#modalProveedor .modal-contenido,
 #modalProveedor .modal-proveedor,
-#modalDetalleCompra .modal-contenido {
+#modalCompra .modal-proveedor,
+#modalDetalleCompra .modal-proveedor {
     width: min(900px, 100%) !important;
     max-width: 900px !important;
-    max-height: calc(100vh - 44px) !important;
+    max-height: calc(100vh - 40px) !important;
     overflow-y: auto !important;
     margin: auto !important;
     padding: 0 !important;
@@ -493,23 +501,19 @@
 /* CABECERA DEL MODAL */
 
 #modalCompra .modal-header,
-#modalCompra .modal-compra-header,
-#modalCompra .modal-titulo,
 #modalProveedor .modal-header,
 #modalDetalleCompra .modal-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 15px;
-    padding: 18px 24px;
-    background: var(--cantina-vino);
+    padding: 17px 23px;
+    background: #790d1b;
     color: #fff;
     border-radius: 15px 15px 0 0;
 }
 
 #modalCompra .modal-header h2,
-#modalCompra .modal-compra-header h2,
-#modalCompra .modal-titulo h2,
 #modalProveedor .modal-header h2,
 #modalDetalleCompra .modal-header h2 {
     margin: 0;
@@ -518,8 +522,6 @@
 }
 
 #modalCompra .modal-header p,
-#modalCompra .modal-compra-header p,
-#modalCompra .modal-titulo p,
 #modalProveedor .modal-header p {
     margin: 4px 0 0;
     color: #f5e6d7;
@@ -527,7 +529,6 @@
 }
 
 #modalCompra .btn-cerrar-modal,
-#modalCompra .cerrar-modal,
 #modalProveedor .btn-cerrar-modal,
 #modalDetalleCompra .btn-cerrar-modal {
     width: 34px;
@@ -535,7 +536,7 @@
     display: grid;
     place-items: center;
     flex: 0 0 34px;
-    border: 1px solid rgba(255,255,255,.45);
+    border: 1px solid rgba(255, 255, 255, .45);
     border-radius: 50%;
     background: transparent;
     color: #fff;
@@ -543,15 +544,33 @@
     cursor: pointer;
 }
 
-/* FORMULARIO DE COMPRA */
+/* FORMULARIOS */
 
-#modalCompra form,
-#modalCompra .modal-body,
-#modalCompra .contenido-modal {
-    padding: 20px 24px 22px !important;
+#modalCompra #formCompra,
+#modalProveedor #formProveedor {
+    padding: 20px 23px 22px;
 }
 
-#modalCompra label {
+#modalCompra .form-grid,
+#modalProveedor .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px 16px;
+}
+
+#modalCompra .form-group,
+#modalProveedor .form-group {
+    min-width: 0;
+    margin: 0 0 10px;
+}
+
+#modalCompra .form-full,
+#modalProveedor .form-full {
+    grid-column: 1 / -1;
+}
+
+#modalCompra label,
+#modalProveedor label {
     display: block;
     margin: 0 0 6px;
     color: #59352b;
@@ -564,10 +583,7 @@
 #modalCompra textarea,
 #modalProveedor input,
 #modalProveedor select,
-#modalProveedor textarea,
-#modalDetalleCompra input,
-#modalDetalleCompra select,
-#modalDetalleCompra textarea {
+#modalProveedor textarea {
     width: 100%;
     min-height: 39px;
     padding: 9px 11px;
@@ -575,8 +591,14 @@
     border-radius: 8px;
     background: #fff;
     color: #422d27;
-    font: 13px Georgia, "Times New Roman", serif;
+    font: 13px Georgia, serif;
     outline: none;
+}
+
+#modalCompra textarea,
+#modalProveedor textarea {
+    min-height: 72px;
+    resize: vertical;
 }
 
 #modalCompra input:focus,
@@ -585,63 +607,35 @@
 #modalProveedor input:focus,
 #modalProveedor select:focus,
 #modalProveedor textarea:focus {
-    border-color: var(--cantina-vino);
+    border-color: #790d1b;
     box-shadow: 0 0 0 3px rgba(121, 13, 27, .10);
 }
 
-#modalCompra textarea,
-#modalProveedor textarea {
-    min-height: 76px;
-    resize: vertical;
-}
+/* SECCIÓN DE INSUMOS */
 
-/* CAMPOS EN DOS COLUMNAS */
-
-#modalCompra .form-grid,
-#modalCompra .compra-grid,
-#modalCompra .campos-compra,
-#modalCompra .form-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 13px 16px;
-}
-
-#modalCompra .form-group,
-#modalCompra .campo,
-#modalCompra .form-field {
-    min-width: 0;
-    margin-bottom: 12px;
-}
-
-#modalCompra .form-full,
-#modalCompra .campo-completo,
-#modalCompra .campo-full {
-    grid-column: 1 / -1;
-}
-
-/* SECCIONES INTERNAS */
-
-#modalCompra h3,
-#modalCompra h4 {
-    color: var(--cantina-vino);
-}
-
-#modalCompra .seccion-modal,
 #modalCompra .compra-seccion {
-    margin: 5px 0 17px;
+    margin: 7px 0 15px;
     padding: 14px;
     border: 1px solid #eadcc6;
     border-radius: 11px;
     background: #fffdf8;
 }
 
-#modalCompra .seccion-modal h3,
+#modalCompra .compra-seccion .seccion-header {
+    margin-bottom: 12px;
+}
+
 #modalCompra .compra-seccion h3 {
-    margin: 0 0 12px;
+    margin: 0 0 4px;
+    color: #790d1b;
     font-size: 16px;
 }
 
-/* TABLA DE INSUMOS */
+#modalCompra .compra-seccion p {
+    margin: 0;
+    color: #806b5c;
+    font-size: 12px;
+}
 
 #modalCompra .tabla-responsive {
     width: 100%;
@@ -654,16 +648,11 @@
     border-collapse: collapse;
 }
 
-#modalCompra table thead {
-    background: var(--cantina-vino);
-    color: #fff;
-}
-
 #modalCompra table th {
-    padding: 10px 8px;
+    padding: 9px 8px;
+    background: #790d1b;
     color: #fff;
     font-size: 11px;
-    text-align: left;
 }
 
 #modalCompra table td {
@@ -678,22 +667,18 @@
     padding: 6px;
 }
 
-/* TOTALES */
+/* TOTALES DE COMPRA */
 
-#modalCompra .resumen-compra,
-#modalCompra .totales-compra,
 #modalCompra .compra-totales {
     width: min(320px, 100%);
-    margin: 15px 0 0 auto;
-    padding: 13px 15px;
+    margin: 14px 0 0 auto;
+    padding: 12px 14px;
     border: 1px solid #ead8bd;
     border-radius: 10px;
     background: #fff0d6;
 }
 
-#modalCompra .resumen-compra div,
-#modalCompra .totales-compra div,
-#modalCompra .compra-totales div {
+#modalCompra .compra-totales > div {
     display: flex;
     justify-content: space-between;
     gap: 12px;
@@ -701,21 +686,18 @@
     font-size: 13px;
 }
 
-#modalCompra .total-final,
-#modalCompra .total-compra {
-    margin-top: 9px !important;
-    padding: 11px;
+#modalCompra .compra-totales .total-final {
+    margin-top: 9px;
+    padding: 10px;
     border-radius: 8px;
-    background: var(--cantina-vino);
+    background: #790d1b;
     color: #fff;
     font-weight: 700;
 }
 
-/* PIE DEL MODAL */
+/* PIE DE LOS MODALES */
 
 #modalCompra .modal-footer,
-#modalCompra .form-footer,
-#modalCompra .acciones-modal,
 #modalProveedor .modal-footer,
 #modalDetalleCompra .modal-footer {
     display: flex;
@@ -723,7 +705,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
-    margin-top: 17px;
+    margin-top: 15px;
     padding-top: 14px;
     border-top: 1px solid #e6d7c4;
 }
@@ -740,25 +722,48 @@
     cursor: pointer;
 }
 
-/* MODAL DE PROVEEDOR */
+/* DETALLE DE COMPRA */
 
-#modalProveedor .form-grid {
+#modalDetalleCompra .detalle-compra-contenido {
+    padding: 20px 23px;
+}
+
+#modalDetalleCompra .detalle-compra-datos {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 13px 16px;
-    padding: 20px 24px;
+    gap: 8px 16px;
 }
 
-#modalProveedor .form-group {
-    min-width: 0;
+#modalDetalleCompra .detalle-compra-datos p {
+    margin: 4px 0;
+    font-size: 13px;
 }
 
-#modalProveedor .form-full {
-    grid-column: 1 / -1;
+#modalDetalleCompra h3 {
+    color: #790d1b;
 }
 
-#modalProveedor .modal-footer {
-    padding: 14px 24px 20px;
+#modalDetalleCompra .detalle-compra-observaciones {
+    margin-top: 15px;
+    font-size: 13px;
+}
+
+/* SELECTOR DE INSUMOS DEL PROVEEDOR */
+
+#modalProveedor .prov-insumo-opcion {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 5px 0;
+    padding: 8px;
+    border-radius: 7px;
+    background: #fff0d6;
+    font-size: 12px;
+}
+
+#modalProveedor .prov-insumo-opcion input {
+    width: auto;
+    min-height: auto;
 }
 
 /* NOTIFICACIONES */
@@ -771,9 +776,9 @@
     max-width: min(420px, calc(100vw - 30px));
     padding: 12px 18px;
     border-radius: 9px;
-    background: var(--cantina-vino);
+    background: #790d1b;
     color: #fff;
-    box-shadow: var(--cantina-sombra);
+    box-shadow: 0 5px 16px rgba(63, 24, 20, .15);
     opacity: 0;
     visibility: hidden;
     transform: translateY(8px);
@@ -788,13 +793,13 @@
 
 /* RESPONSIVE */
 
-@media (max-width: 1150px) {
+@media (max-width: 1050px) {
     .proveedores-container .proveedores-layout {
-        grid-template-columns: minmax(0, 1.6fr) minmax(270px, 1fr);
+        grid-template-columns: minmax(0, 1.5fr) minmax(270px, 1fr);
     }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 850px) {
     .proveedores-container .proveedores-layout {
         grid-template-columns: 1fr;
     }
@@ -823,51 +828,35 @@
         grid-template-columns: 1fr;
     }
 
-    #modalCompra,
-    #modalProveedor,
-    #modalDetalleCompra {
+    #modalProveedor.modal-overlay,
+    #modalCompra.modal-overlay,
+    #modalDetalleCompra.modal-overlay {
         padding: 8px !important;
         align-items: flex-start !important;
     }
 
-    #modalCompra > div,
-    #modalProveedor > div,
-    #modalDetalleCompra > div {
+    #modalProveedor .modal-proveedor,
+    #modalCompra .modal-proveedor,
+    #modalDetalleCompra .modal-proveedor {
         max-height: calc(100vh - 16px) !important;
-        margin: auto 0 !important;
     }
 
-    #modalCompra form,
-    #modalCompra .modal-body,
-    #modalCompra .contenido-modal,
-    #modalProveedor .form-grid {
-        padding: 14px !important;
+    #modalCompra #formCompra,
+    #modalProveedor #formProveedor {
+        padding: 14px;
     }
 
     #modalCompra .form-grid,
-    #modalCompra .compra-grid,
-    #modalCompra .campos-compra,
-    #modalCompra .form-row,
     #modalProveedor .form-grid {
         grid-template-columns: 1fr;
     }
 
     #modalCompra .form-full,
-    #modalCompra .campo-completo,
-    #modalCompra .campo-full,
     #modalProveedor .form-full {
         grid-column: auto;
     }
 
-    #modalCompra .modal-header,
-    #modalCompra .modal-compra-header,
-    #modalCompra .modal-titulo {
-        padding: 14px 16px;
-    }
-
-    #modalCompra .modal-header h2,
-    #modalCompra .modal-compra-header h2,
-    #modalCompra .modal-titulo h2 {
-        font-size: 18px;
+    #modalDetalleCompra .detalle-compra-datos {
+        grid-template-columns: 1fr;
     }
 }
