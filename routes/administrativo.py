@@ -72,13 +72,33 @@ MENUS_ROLES = {
 @administrativo_bp.route("/dashboard")
 def dashboard():
 
+    # Verificar que exista una sesión activa
     if "id_usuario" not in session:
         return redirect(url_for("login.login"))
 
-    rol = session.get("rol", "")
+    rol = str(session.get("rol", "")).strip()
 
-    if rol not in MENUS_ROLES:
-        flash("No tienes un rol autorizado para acceder.", "error")
+    # Solamente Administrador y Gerente pueden acceder
+    if rol not in ["Administrador", "Gerente"]:
+
+        flash(
+            "No tienes permiso para acceder al panel general.",
+            "error"
+        )
+
+        # Redirigir al módulo correspondiente según el rol
+        if rol == "Mesero":
+            return redirect("/mesero/")
+
+        elif rol == "Cajero":
+            return redirect("/ventas/")
+
+        elif rol == "Bartender":
+            return redirect("/bartender/")
+
+        elif rol == "Recepcionista":
+            return redirect("/admin/reservaciones")
+
         return redirect(url_for("login.login"))
 
     indicadores = {
