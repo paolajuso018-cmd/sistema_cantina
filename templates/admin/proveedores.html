@@ -1,14 +1,11 @@
-
 {% extends "admin/base_admin.html" %}
 
 {% block titulo %}Proveedores | La Cantina{% endblock %}
-
 
 {% block estilos %}
 <link rel="stylesheet"
       href="{{ url_for('static', filename='css/admin/proveedores.css') }}">
 {% endblock %}
-
 
 {% block contenido %}
 
@@ -18,13 +15,20 @@
     <div class="page-header">
         <div>
             <h1>Gestión de proveedores</h1>
-            <p>Administra tus proveedores y los insumos que suministran.</p>
+            <p>Administra tus proveedores, insumos y compras.</p>
         </div>
 
-        <button class="btn-primary" id="btnNuevoProveedor">
-            <i class="fas fa-plus"></i>
-            Nuevo proveedor
-        </button>
+        <div class="acciones-header">
+            <button class="btn-primary" id="btnNuevoProveedor" type="button">
+                <i class="fas fa-plus"></i>
+                Nuevo proveedor
+            </button>
+
+            <button class="btn-primary" id="btnNuevaCompra" type="button">
+                <i class="fas fa-shopping-cart"></i>
+                Registrar compra
+            </button>
+        </div>
     </div>
 
 
@@ -77,17 +81,17 @@
     <!-- PESTAÑAS -->
     <div class="proveedores-tabs">
 
-        <button class="tab-btn active" data-tab="lista">
+        <button class="tab-btn active" data-tab="lista" type="button">
             <i class="fas fa-users"></i>
             Proveedores
         </button>
 
-        <button class="tab-btn" data-tab="historial">
+        <button class="tab-btn" data-tab="historial" type="button">
             <i class="fas fa-history"></i>
-            Historial
+            Historial de compras
         </button>
 
-        <button class="tab-btn" data-tab="desempeno">
+        <button class="tab-btn" data-tab="desempeno" type="button">
             <i class="fas fa-chart-line"></i>
             Desempeño
         </button>
@@ -95,7 +99,10 @@
     </div>
 
 
-    <!-- CONTENIDO PROVEEDORES -->
+    <!-- =========================================
+         CONTENIDO: PROVEEDORES
+    ========================================== -->
+
     <div class="tab-content active" id="tab-lista">
 
         <div class="proveedores-layout">
@@ -111,12 +118,13 @@
 
                     <div class="busqueda-proveedor">
                         <i class="fas fa-search"></i>
-                        <input type="text"
-                               id="buscarProveedor"
-                               placeholder="Buscar proveedor...">
+                        <input
+                            type="text"
+                            id="buscarProveedor"
+                            placeholder="Buscar proveedor..."
+                        >
                     </div>
                 </div>
-
 
                 <div class="tabla-responsive">
 
@@ -133,14 +141,12 @@
                         </thead>
 
                         <tbody id="tablaProveedores">
-
                             <tr>
                                 <td colspan="5" class="tabla-vacia">
                                     <i class="fas fa-truck"></i>
                                     <p>Cargando proveedores...</p>
                                 </td>
                             </tr>
-
                         </tbody>
 
                     </table>
@@ -217,12 +223,13 @@
                     </div>
 
 
-                    <button class="btn-primary btn-editar-detalle"
-                            id="btnEditarDetalle">
-
+                    <button
+                        class="btn-primary btn-editar-detalle"
+                        id="btnEditarDetalle"
+                        type="button"
+                    >
                         <i class="fas fa-edit"></i>
                         Editar proveedor
-
                     </button>
 
                 </div>
@@ -233,8 +240,10 @@
 
     </div>
 
+    <!-- =========================================
+         CONTENIDO: HISTORIAL DE COMPRAS
+    ========================================== -->
 
-    <!-- HISTORIAL -->
     <div class="tab-content" id="tab-historial">
 
         <section class="proveedores-listado">
@@ -243,11 +252,19 @@
                 <div>
                     <h3>Historial de compras</h3>
                     <p>
-                        Consulta las compras realizadas a tus proveedores.
+                        Consulta todas las compras realizadas a tus proveedores.
                     </p>
                 </div>
-            </div>
 
+                <button
+                    type="button"
+                    class="btn-primary"
+                    id="btnActualizarHistorial"
+                >
+                    <i class="fas fa-sync-alt"></i>
+                    Actualizar
+                </button>
+            </div>
 
             <div class="tabla-responsive">
 
@@ -257,16 +274,18 @@
                         <tr>
                             <th>Folio</th>
                             <th>Proveedor</th>
-                            <th>Fecha</th>
+                            <th>Fecha de compra</th>
+                            <th>Fecha de entrega</th>
                             <th>Total</th>
                             <th>Estado</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
 
                     <tbody id="tablaHistorial">
 
                         <tr>
-                            <td colspan="5" class="tabla-vacia">
+                            <td colspan="7" class="tabla-vacia">
                                 No hay compras registradas.
                             </td>
                         </tr>
@@ -282,7 +301,10 @@
     </div>
 
 
-    <!-- DESEMPEÑO -->
+    <!-- =========================================
+         CONTENIDO: DESEMPEÑO
+    ========================================== -->
+
     <div class="tab-content" id="tab-desempeno">
 
         <section class="proveedores-listado">
@@ -296,7 +318,6 @@
                 </div>
             </div>
 
-
             <div class="tabla-responsive">
 
                 <table class="tabla-proveedores">
@@ -306,7 +327,7 @@
                             <th>Proveedor</th>
                             <th>Total de compras</th>
                             <th>Monto acumulado</th>
-                            <th>Última compra</th>
+                            <th>Insumos asignados</th>
                         </tr>
                     </thead>
 
@@ -331,9 +352,8 @@
 </div>
 
 
-
 <!-- =========================================
-     MODAL REGISTRAR / EDITAR PROVEEDOR
+     MODAL: REGISTRAR / EDITAR PROVEEDOR
 ========================================= -->
 
 <div class="modal-overlay" id="modalProveedor">
@@ -347,9 +367,11 @@
                 <p>Completa la información del proveedor.</p>
             </div>
 
-            <button type="button"
-                    class="btn-cerrar-modal"
-                    id="cerrarModal">
+            <button
+                type="button"
+                class="btn-cerrar-modal"
+                id="cerrarModal"
+            >
                 &times;
             </button>
 
@@ -358,61 +380,67 @@
 
         <form id="formProveedor">
 
-            <input type="hidden"
-                   id="idProveedor"
-                   name="id_proveedor">
-
+            <input
+                type="hidden"
+                id="idProveedor"
+                name="id_proveedor"
+            >
 
             <div class="form-grid">
 
-                <!-- NOMBRE -->
                 <div class="form-group">
 
                     <label for="nombre">
                         Nombre del proveedor *
                     </label>
 
-                    <input type="text"
-                           id="nombre"
-                           name="nombre"
-                           placeholder="Nombre comercial"
-                           required>
+                    <input
+                        type="text"
+                        id="nombre"
+                        name="nombre"
+                        placeholder="Nombre comercial"
+                        maxlength="120"
+                        required
+                    >
 
                 </div>
 
 
-                <!-- TELÉFONO -->
                 <div class="form-group">
 
                     <label for="telefono">
                         Teléfono *
                     </label>
 
-                    <input type="tel"
-                           id="telefono"
-                           name="telefono"
-                           placeholder="Número telefónico"
-                           required>
+                    <input
+                        type="tel"
+                        id="telefono"
+                        name="telefono"
+                        placeholder="Número telefónico"
+                        maxlength="20"
+                        required
+                    >
 
                 </div>
 
 
-                <!-- CORREO -->
                 <div class="form-group">
 
                     <label for="correo">
                         Correo electrónico
                     </label>
 
-                    <input type="email"
-                           id="correo"
-                           name="correo"
-                           placeholder="correo@ejemplo.com">
+                    <input
+                        type="email"
+                        id="correo"
+                        name="correo"
+                        placeholder="correo@ejemplo.com"
+                        maxlength="120"
+                    >
 
                 </div>
 
 
-                <!-- ESTADO -->
                 <div class="form-group">
 
                     <label for="estado">
@@ -429,23 +457,24 @@
                 </div>
 
 
-                <!-- DIRECCIÓN -->
                 <div class="form-group form-full">
 
                     <label for="direccion">
                         Dirección *
                     </label>
 
-                    <textarea id="direccion"
-                              name="direccion"
-                              placeholder="Dirección del proveedor"
-                              rows="2"
-                              required></textarea>
+                    <textarea
+                        id="direccion"
+                        name="direccion"
+                        placeholder="Dirección del proveedor"
+                        maxlength="200"
+                        rows="2"
+                        required
+                    ></textarea>
 
                 </div>
 
 
-                <!-- INSUMOS -->
                 <div class="form-group form-full">
 
                     <label>
@@ -459,7 +488,7 @@
                     </div>
 
                     <small>
-                        Selecciona exactamente dos insumos que puede proporcionar este proveedor.
+                        Selecciona los dos insumos que puede proporcionar este proveedor.
                     </small>
 
                 </div>
@@ -467,22 +496,23 @@
             </div>
 
 
-            <!-- BOTONES -->
             <div class="modal-footer">
 
-                <button type="button"
-                        class="btn-cancelar"
-                        id="cancelarModal">
+                <button
+                    type="button"
+                    class="btn-cancelar"
+                    id="cancelarModal"
+                >
                     Cancelar
                 </button>
 
-                <button type="submit"
-                        class="btn-primary"
-                        id="btnGuardarProveedor">
-
+                <button
+                    type="submit"
+                    class="btn-primary"
+                    id="btnGuardarProveedor"
+                >
                     <i class="fas fa-save"></i>
                     Guardar proveedor
-
                 </button>
 
             </div>
@@ -493,9 +523,361 @@
 
 </div>
 
+<!-- =========================================
+     MODAL: REGISTRAR COMPRA
+========================================= -->
+
+<div class="modal-overlay" id="modalCompra">
+
+    <div class="modal-proveedor modal-compra">
+
+        <div class="modal-header">
+
+            <div>
+                <h2>Registrar nueva compra</h2>
+                <p>Registra un pedido de insumos a un proveedor.</p>
+            </div>
+
+            <button
+                type="button"
+                class="btn-cerrar-modal"
+                id="cerrarModalCompra"
+            >
+                &times;
+            </button>
+
+        </div>
+
+
+        <form id="formCompra">
+
+            <!-- DATOS GENERALES -->
+            <div class="form-grid">
+
+                <div class="form-group form-full">
+
+                    <label for="compraProveedor">
+                        Seleccionar proveedor *
+                    </label>
+
+                    <select id="compraProveedor" name="id_proveedor" required>
+
+                        <option value="">
+                            Selecciona un proveedor
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="fechaCompra">
+                        Fecha de compra *
+                    </label>
+
+                    <input
+                        type="date"
+                        id="fechaCompra"
+                        name="fecha_compra"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="fechaEntrega">
+                        Fecha estimada de entrega *
+                    </label>
+
+                    <input
+                        type="date"
+                        id="fechaEntrega"
+                        name="fecha_entrega"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="form-group form-full">
+
+                    <label for="observacionesCompra">
+                        Observaciones
+                    </label>
+
+                    <textarea
+                        id="observacionesCompra"
+                        name="observaciones"
+                        rows="2"
+                        placeholder="Notas adicionales del pedido..."
+                    ></textarea>
+
+                </div>
+
+            </div>
+
+
+            <!-- INSUMOS -->
+            <div class="compra-seccion">
+
+                <div class="seccion-header">
+                    <div>
+                        <h3>Insumos del pedido</h3>
+                        <p>
+                            Selecciona los insumos correspondientes al proveedor.
+                        </p>
+                    </div>
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="compraInsumo">
+                        Insumo disponible
+                    </label>
+
+                    <select id="compraInsumo">
+
+                        <option value="">
+                            Primero selecciona un proveedor
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="tabla-responsive">
+
+                    <table class="tabla-proveedores">
+
+                        <thead>
+                            <tr>
+                                <th>Insumo</th>
+                                <th>Unidad</th>
+                                <th>Cantidad</th>
+                                <th>Costo unitario</th>
+                                <th>Importe</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tablaDetallesCompra">
+
+                            <tr>
+                                <td colspan="6" class="tabla-vacia">
+                                    Agrega los insumos que deseas comprar.
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <div class="compra-totales">
+
+                    <div>
+                        <span>Subtotal:</span>
+                        <strong id="subtotalCompra">$0.00</strong>
+                    </div>
+
+                    <div>
+                        <span>IVA (16%):</span>
+                        <strong id="ivaCompra">$0.00</strong>
+                    </div>
+
+                    <div class="total-final">
+                        <span>Total:</span>
+                        <strong id="totalCompra">$0.00</strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- BOTONES -->
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn-cancelar"
+                    id="cancelarCompra"
+                >
+                    Cancelar
+                </button>
+
+                <button
+                    type="submit"
+                    class="btn-primary"
+                    id="btnGuardarCompra"
+                >
+                    <i class="fas fa-save"></i>
+                    Registrar pedido
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================
+     MODAL: DETALLE DE COMPRA
+========================================= -->
+
+<div class="modal-overlay" id="modalDetalleCompra">
+
+    <div class="modal-proveedor modal-compra">
+
+        <div class="modal-header">
+
+            <div>
+                <h2>Detalle de compra</h2>
+                <p>Información del pedido seleccionado.</p>
+            </div>
+
+            <button
+                type="button"
+                class="btn-cerrar-modal"
+                id="cerrarDetalleCompra"
+            >
+                &times;
+            </button>
+
+        </div>
+
+
+        <div class="detalle-compra-contenido">
+
+            <div class="detalle-compra-datos">
+
+                <p>
+                    <strong>Folio:</strong>
+                    <span id="detalleCompraFolio">-</span>
+                </p>
+
+                <p>
+                    <strong>Proveedor:</strong>
+                    <span id="detalleCompraProveedor">-</span>
+                </p>
+
+                <p>
+                    <strong>Estado:</strong>
+                    <span id="detalleCompraEstado">-</span>
+                </p>
+
+                <p>
+                    <strong>Total:</strong>
+                    <span id="detalleCompraTotal">$0.00</span>
+                </p>
+
+            </div>
+
+
+            <h3>Insumos solicitados</h3>
+
+            <div class="tabla-responsive">
+
+                <table class="tabla-proveedores">
+
+                    <thead>
+                        <tr>
+                            <th>Insumo</th>
+                            <th>Cantidad</th>
+                            <th>Unidad</th>
+                            <th>Costo unitario</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="tablaDetalleCompra">
+
+                        <tr>
+                            <td colspan="4" class="tabla-vacia">
+                                No hay información disponible.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <div class="detalle-compra-observaciones">
+                <strong>Observaciones:</strong>
+                <p id="detalleCompraObservaciones">
+                    Sin observaciones.
+                </p>
+            </div>
+
+        </div>
+
+
+        <div class="modal-footer">
+
+            <button
+                type="button"
+                class="btn-cancelar"
+                id="cerrarDetalleCompraBtn"
+            >
+                Cerrar
+            </button>
+
+            <button
+                type="button"
+                class="btn-primary"
+                id="btnRecibirCompra"
+                style="display:none;"
+            >
+                <i class="fas fa-check"></i>
+                Confirmar recepción
+            </button>
+
+            <button
+                type="button"
+                class="btn-cancelar"
+                id="btnCancelarCompra"
+                style="display:none;"
+            >
+                <i class="fas fa-times"></i>
+                Cancelar pedido
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================
+     NOTIFICACIONES
+========================================= -->
+
+<div id="toastProveedores" class="toast-proveedores"></div>
+
+
 {% endblock %}
 
 
+<!-- =========================================
+     ARCHIVOS JAVASCRIPT
+========================================= -->
+
 {% block scripts %}
+
 <script src="{{ url_for('static', filename='js/admin/proveedores.js') }}"></script>
+
 {% endblock %}

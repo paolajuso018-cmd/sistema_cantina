@@ -1,4 +1,3 @@
-
 from flask import (
     Blueprint, render_template, request, session,
     redirect, url_for, flash, jsonify
@@ -241,6 +240,7 @@ def listar_proveedores():
                     OR p.direccion LIKE %s
                 )
             """)
+
             patron = f"%{buscar}%"
             parametros.extend([patron] * 4)
 
@@ -425,7 +425,6 @@ def detalle_proveedor(id_proveedor):
             cursor.close()
         if conexion:
             conexion.close()
-
 
 # =====================================================
 # API: CREAR PROVEEDOR
@@ -630,14 +629,10 @@ def cambiar_estado_proveedor(id_proveedor):
             cursor.close()
         if conexion:
             conexion.close()
-
-
 # =====================================================
 # COMPRAS DESDE PROVEEDORES
 # PEDIDO PENDIENTE Y RECEPCIÓN DE MERCANCÍA
 # =====================================================
-
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 
 def validar_fecha_compra(valor, nombre):
@@ -734,9 +729,11 @@ def crear_compra_proveedor():
         datos = request.get_json(silent=True) or {}
 
         id_proveedor = int(datos.get("id_proveedor", 0))
+
         fecha_compra = validar_fecha_compra(
             datos.get("fecha_compra"), "fecha de compra"
         )
+
         fecha_entrega = validar_fecha_compra(
             datos.get("fecha_entrega"), "fecha de entrega"
         )
@@ -779,6 +776,7 @@ def crear_compra_proveedor():
                 id_insumo = int(elemento.get("id_insumo", 0))
                 cantidad = Decimal(str(elemento.get("cantidad", "0")))
                 costo = Decimal(str(elemento.get("costo_unitario", "0")))
+
             except (ValueError, TypeError, InvalidOperation):
                 raise ValueError("Hay cantidades o costos no válidos.")
 
@@ -818,7 +816,8 @@ def crear_compra_proveedor():
                 )
 
             importe = (cantidad * costo).quantize(
-                Decimal("0.01"), rounding=ROUND_HALF_UP
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP
             )
 
             subtotal += importe
@@ -830,9 +829,12 @@ def crear_compra_proveedor():
             })
 
         subtotal = subtotal.quantize(Decimal("0.01"))
+
         iva = (subtotal * Decimal("0.16")).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
         )
+
         total = subtotal + iva
 
         # Crear pedido pendiente. No se modifica el inventario.
@@ -914,6 +916,90 @@ def crear_compra_proveedor():
             conexion.rollback()
         print("ERROR CREAR COMPRA PROVEEDOR:", repr(error))
         return error_json("No fue posible registrar el pedido.", 500)
+
+    finally:
+        if cursor:
+            cursor.close()
+        if conexion:
+            conexion.close()
+# =====================================================
+# API: HISTORIAL GENERAL DE COMPRAS
+# Muestra compras pendientes, registradas y canceladas
+# =====================================================
+
+@proveedores_bp.route(
+    "/admin/api/proveedores/compras/historial",
+    methods=["GET"]
+)
+def historial_general_compras():
+
+    if not es_administrador():
+        return error_json("No tienes autorización.", 403)
+
+    conexion = cursor = None
+
+    try:
+        conexion = obtener_conexion()
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            SELECT
+                c.id_compra,
+                c.id_proveedor,
+                p.nombre,
+                c.fecha_compra,
+                c.fecha_entrega,
+                c.total,
+                c.estado,
+                COUNT(DISTINCT dc.id_detalle_compra)
+            FROM compras c
+            INNER JOIN proveedores p
+                ON p.id_proveedor = c.id_proveedor
+            LEFT JOIN detalle_compras dc
+                ON dc.id_compra = c.id_compra
+            GROUP BY
+                c.id_compra,
+                c.id_proveedor,
+                p.nombre,
+                c.fecha_compra,
+                c.fecha_entrega,
+                c.total,
+                c.estado
+            ORDER BY
+                c.fecha_compra DESC,
+                c.id_compra DESC
+        """)
+
+        compras = []
+
+        for fila in cursor.fetchall():
+            compras.append({
+                "id_compra": int(fila[0]),
+                "folio": f"C-{int(fila[0]):05d}",
+                "id_proveedor": int(fila[1]),
+                "proveedor": fila[2],
+                "fecha_compra": (
+                    fila[3].strftime("%Y-%m-%d") if fila[3] else ""
+                ),
+                "fecha_entrega": (
+                    fila[4].strftime("%Y-%m-%d") if fila[4] else ""
+                ),
+                "total": float(fila[5] or 0),
+                "estado": fila[6],
+                "cantidad_insumos": int(fila[7] or 0)
+            })
+
+        return jsonify({
+            "ok": True,
+            "compras": compras
+        })
+
+    except Exception as error:
+        print("ERROR HISTORIAL GENERAL COMPRAS:", repr(error))
+        return error_json(
+            "No fue posible consultar el historial de compras.",
+            500
+        )
 
     finally:
         if cursor:
@@ -1184,7 +1270,7 @@ def recibir_compra_proveedor(id_compra):
                 f"Recepción de compra C-{id_compra:05d}"
             ))
 
-        # La fecha de entrega se actualiza al día real de recepción.
+        # Actualizar estado y fecha real de recepción.
         cursor.execute("""
             UPDATE compras
             SET
