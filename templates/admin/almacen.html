@@ -25,10 +25,19 @@
         </div>
 
         <div class="almacen-acciones">
-            <button type="button" class="btn-exportar">
-                <i class="bi bi-download"></i>
+            
+            <a href="{{ url_for(
+                'almacen.exportar_insumos',
+                buscar=busqueda,
+                categoria=categoria_seleccionada,
+                estado=estado_seleccionado
+            ) }}" class="btn-exportar">
+
+                <i class="bi bi-file-earmark-excel"></i>
                 Exportar
-            </button>
+
+            </a>
+
 
             <button type="button" class="btn-nuevo-insumo" id="abrirModalInsumo">
                 <i class="bi bi-plus-lg"></i>

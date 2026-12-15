@@ -11,6 +11,14 @@ from flask import (
     jsonify
 )
 
+from io import BytesIO
+from flask import send_file
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.table import Table, TableStyleInfo
+from datetime import datetime
+
 from models.conexion import obtener_conexion
 
 from decimal import Decimal, InvalidOperation
@@ -908,3 +916,312 @@ def desactivar_insumo(id_insumo):
             cursor.close()
 
         conexion.close()
+
+
+# ==========================================
+# EXPORTAR INVENTARIO A EXCEL
+# ==========================================
+
+@almacen_bp.route("/exportar", methods=["GET"])
+def exportar_insumos():
+
+    if "id_usuario" not in session:
+        return redirect(url_for("login.login"))
+
+    verificar_acceso()
+
+    conexion = None
+    cursor = None
+
+    try:
+
+        conexion = obtener_conexion()
+
+        if conexion is None:
+            flash("No se pudo conectar con la base de datos.", "error")
+            return redirect(url_for("almacen.inventario"))
+
+        cursor = conexion.cursor(dictionary=True)
+
+        # ----------------------------------
+        # RECUPERAR FILTROS
+        # ----------------------------------
+
+        busqueda = request.args.get("buscar", "").strip()
+        categoria = request.args.get("categoria", "").strip()
+        estado = request.args.get("estado", "").strip()
+
+        condiciones = []
+        parametros = []
+
+        if busqueda:
+            condiciones.append("""
+                (
+                    i.nombre LIKE %s
+                    OR i.codigo LIKE %s
+                )
+            """)
+            parametros.extend([
+                f"%{busqueda}%",
+                f"%{busqueda}%"
+            ])
+
+        if categoria:
+            condiciones.append("i.id_categoria = %s")
+            parametros.append(categoria)
+
+        if estado in ("Activo", "Inactivo"):
+            condiciones.append("i.estado = %s")
+            parametros.append(estado)
+
+        where_sql = ""
+
+        if condiciones:
+            where_sql = "WHERE " + " AND ".join(condiciones)
+
+        # ----------------------------------
+        # CONSULTAR TODOS LOS INSUMOS
+        # ----------------------------------
+
+        consulta = f"""
+            SELECT
+                i.codigo,
+                i.nombre,
+                c.nombre AS categoria,
+                u.nombre AS unidad,
+                u.abreviatura,
+                i.costo_unitario,
+                i.stock_actual,
+                i.stock_minimo,
+                i.estado,
+
+                CASE
+                    WHEN i.estado = 'Inactivo'
+                        THEN 'Inactivo'
+                    WHEN i.stock_actual <= 0
+                        THEN 'Sin stock'
+                    WHEN i.stock_actual <= i.stock_minimo
+                        THEN 'Stock bajo'
+                    ELSE 'Activo'
+                END AS estado_inventario
+
+            FROM insumos i
+
+            INNER JOIN categorias_insumos c
+                ON i.id_categoria = c.id_categoria
+
+            INNER JOIN unidades_medida u
+                ON i.id_unidad = u.id_unidad
+
+            {where_sql}
+
+            ORDER BY i.id_insumo DESC
+        """
+
+        cursor.execute(consulta, parametros)
+
+        insumos = cursor.fetchall()
+
+        # ----------------------------------
+        # CREAR ARCHIVO EXCEL
+        # ----------------------------------
+
+        libro = Workbook()
+        hoja = libro.active
+        hoja.title = "Inventario"
+
+        hoja.merge_cells("A1:J1")
+
+        hoja["A1"] = "LA CANTINA - INVENTARIO DE INSUMOS"
+        hoja["A1"].font = Font(
+            name="Arial",
+            size=16,
+            bold=True,
+            color="FFFFFF"
+        )
+        hoja["A1"].fill = PatternFill(
+            fill_type="solid",
+            fgColor="760D1B"
+        )
+        hoja["A1"].alignment = Alignment(
+            horizontal="center",
+            vertical="center"
+        )
+
+        hoja.row_dimensions[1].height = 30
+
+        hoja.merge_cells("A2:J2")
+        hoja["A2"] = (
+            "Fecha de exportación: "
+            + datetime.now().strftime("%d/%m/%Y %H:%M")
+        )
+        hoja["A2"].font = Font(
+            italic=True,
+            color="666666"
+        )
+
+        encabezados = [
+            "Código",
+            "Nombre del insumo",
+            "Categoría",
+            "Unidad",
+            "Abreviatura",
+            "Costo unitario",
+            "Stock actual",
+            "Stock mínimo",
+            "Estado",
+            "Estado del inventario"
+        ]
+
+        fila_encabezados = 4
+
+        for columna, encabezado in enumerate(encabezados, 1):
+
+            celda = hoja.cell(
+                row=fila_encabezados,
+                column=columna,
+                value=encabezado
+            )
+
+            celda.font = Font(
+                bold=True,
+                color="FFFFFF"
+            )
+
+            celda.fill = PatternFill(
+                fill_type="solid",
+                fgColor="760D1B"
+            )
+
+            celda.alignment = Alignment(
+                horizontal="center",
+                vertical="center"
+            )
+
+        # ----------------------------------
+        # AGREGAR INFORMACIÓN
+        # ----------------------------------
+
+        for fila, insumo in enumerate(insumos, 5):
+
+            datos = [
+                insumo["codigo"],
+                insumo["nombre"],
+                insumo["categoria"],
+                insumo["unidad"],
+                insumo["abreviatura"],
+                float(insumo["costo_unitario"] or 0),
+                float(insumo["stock_actual"] or 0),
+                float(insumo["stock_minimo"] or 0),
+                insumo["estado"],
+                insumo["estado_inventario"]
+            ]
+
+            for columna, valor in enumerate(datos, 1):
+
+                celda = hoja.cell(
+                    row=fila,
+                    column=columna,
+                    value=valor
+                )
+
+                celda.alignment = Alignment(
+                    vertical="center"
+                )
+
+                if columna in (6, 7, 8):
+                    celda.number_format = '#,##0.000'
+
+                if fila % 2 == 0:
+                    celda.fill = PatternFill(
+                        fill_type="solid",
+                        fgColor="FFF2E2"
+                    )
+
+        # ----------------------------------
+        # FORMATO DE TABLA
+        # ----------------------------------
+
+        if insumos:
+
+            tabla = Table(
+                displayName="TablaInventario",
+                ref=f"A4:J{len(insumos) + 4}"
+            )
+
+            estilo = TableStyleInfo(
+                name="TableStyleMedium2",
+                showFirstColumn=False,
+                showLastColumn=False,
+                showRowStripes=True,
+                showColumnStripes=False
+            )
+
+            tabla.tableStyleInfo = estilo
+            hoja.add_table(tabla)
+
+        # ----------------------------------
+        # AJUSTAR ANCHOS
+        # ----------------------------------
+
+        anchos = {
+            "A": 16,
+            "B": 28,
+            "C": 25,
+            "D": 18,
+            "E": 15,
+            "F": 18,
+            "G": 18,
+            "H": 18,
+            "I": 16,
+            "J": 23
+        }
+
+        for columna, ancho in anchos.items():
+            hoja.column_dimensions[columna].width = ancho
+
+        hoja.freeze_panes = "A5"
+
+        # ----------------------------------
+        # GENERAR DESCARGA
+        # ----------------------------------
+
+        archivo = BytesIO()
+
+        libro.save(archivo)
+        archivo.seek(0)
+
+        nombre_archivo = (
+            "inventario_cantina_"
+            + datetime.now().strftime("%Y%m%d_%H%M%S")
+            + ".xlsx"
+        )
+
+        return send_file(
+            archivo,
+            as_attachment=True,
+            download_name=nombre_archivo,
+            mimetype=(
+                "application/vnd.openxmlformats-officedocument."
+                "spreadsheetml.sheet"
+            )
+        )
+
+    except Exception as error:
+
+        print("ERROR AL EXPORTAR INVENTARIO:", repr(error))
+
+        flash(
+            "No fue posible exportar el inventario.",
+            "error"
+        )
+
+        return redirect(url_for("almacen.inventario"))
+
+    finally:
+
+        if cursor:
+            cursor.close()
+
+        if conexion:
+            conexion.close()
