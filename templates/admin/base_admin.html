@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 
@@ -7,37 +8,48 @@
 
     <title>{% block titulo %}Panel | La Cantina{% endblock %}</title>
 
+    <!-- ESTILOS GENERALES -->
+
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/admin.css') }}">
 
-    <link rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- BOOTSTRAP ICONS -->
 
     <link rel="stylesheet"
-      href="{{ url_for('static', filename='css/usuarios.css') }}">
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- ESTILOS DE LOS MÓDULOS -->
 
     <link rel="stylesheet"
-      href="{{ url_for('static', filename='css/almacen.css') }}">
+          href="{{ url_for('static', filename='css/usuarios.css') }}">
 
     <link rel="stylesheet"
-      href="{{ url_for('static', filename='css/recetas.css') }}">
+          href="{{ url_for('static', filename='css/almacen.css') }}">
 
     <link rel="stylesheet"
-      href="{{ url_for('static', filename='css/cajero/ventas.css') }}">
+          href="{{ url_for('static', filename='css/recetas.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/cajero/ventas.css') }}">
+
+    <!-- ESTILOS PROPIOS DE CADA PÁGINA -->
 
     {% block estilos %}{% endblock %}
 
-        <link rel="stylesheet"
-        href="{{ url_for('static', filename='css/cajero/ventas.css') }}">
-
 </head>
+
 
 <body>
 
     <div class="admin-layout">
 
-        <!-- BARRA LATERAL -->
+        <!-- =====================================
+             BARRA LATERAL
+        ====================================== -->
+
         <aside class="sidebar" id="sidebar">
+
+            <!-- LOGOTIPO -->
 
             <div class="logo-admin">
 
@@ -48,11 +60,13 @@
 
             </div>
 
+
+            <!-- MENÚ PRINCIPAL -->
+
             <div class="menu-contenedor">
 
                 <p class="menu-titulo">MENÚ PRINCIPAL</p>
 
-                                
                 <nav class="menu-admin">
 
                     {% for elemento in menu %}
@@ -61,47 +75,76 @@
                         {% set ruta_actual = request.path %}
 
                         <a href="
+
                             {% if rol == 'Mesero' %}
                                 {{ elemento.url }}
+
+                            {% elif rol == 'Bartender' %}
+                                {{ elemento.url }}
+
                             {% elif elemento.nombre == 'Inicio' %}
                                 {{ url_for('administrativo.dashboard') }}
+
                             {% elif elemento.nombre == 'Usuarios' or elemento.nombre == 'Personal' %}
                                 {{ url_for('usuarios.gestionar_usuarios') }}
+
                             {% elif elemento.nombre == 'Almacén' %}
                                 {{ url_for('almacen.inventario') }}
+
                             {% elif elemento.nombre == 'Compras' and rol == 'Gerente' %}
                                 {{ url_for('compras_gerente.compras') }}
+
                             {% elif elemento.nombre == 'Ventas' and rol == 'Administrador' %}
                                 {{ url_for('administrativo.ventas_administrador') }}
+
                             {% elif elemento.nombre == 'Reservaciones' %}
                                 {{ url_for('administrativo.reservaciones_administrador') }}
+
                             {% else %}
                                 {{ elemento.url }}
+
                             {% endif %}
+
                         "
+
                         class="menu-enlace
+
                         {% if rol == 'Mesero' and ruta_actual == elemento.url %}
                             activo
+
+                        {% elif rol == 'Bartender' and ruta_actual == elemento.url %}
+                            activo
+
                         {% elif elemento.nombre == 'Inicio' and endpoint_actual == 'administrativo.dashboard' %}
                             activo
+
                         {% elif elemento.nombre == 'Usuarios' and endpoint_actual == 'usuarios.gestionar_usuarios' %}
                             activo
+
                         {% elif elemento.nombre == 'Personal' and endpoint_actual == 'usuarios.gestionar_usuarios' %}
                             activo
+
                         {% elif elemento.nombre == 'Almacén' and endpoint_actual.startswith('almacen.') %}
                             activo
-                        {% elif elemento.nombre == 'Recetas' and endpoint_actual == 'recetas.gestionar_recetas' %}
+
+                        {% elif elemento.nombre == 'Recetas' and endpoint_actual.startswith('recetas.') %}
                             activo
+
                         {% elif elemento.nombre == 'Reservaciones' and endpoint_actual == 'administrativo.reservaciones_administrador' %}
                             activo
+
                         {% elif elemento.nombre == 'Ventas' and rol == 'Administrador' and ruta_actual.startswith('/admin/ventas') %}
                             activo
+
                         {% elif elemento.nombre == 'Proveedores' and rol == 'Administrador' and ruta_actual.startswith('/admin/proveedores') %}
                             activo
+
                         {% elif elemento.nombre == 'Compras' and rol == 'Administrador' and ruta_actual.startswith('/admin/reportes/compras') %}
                             activo
+
                         {% elif elemento.nombre == 'Compras' and rol == 'Gerente' and ruta_actual.startswith('/gerente/compras') %}
                             activo
+
                         {% endif %}">
 
                             <span class="menu-icono">
@@ -116,8 +159,10 @@
 
                 </nav>
 
-
             </div>
+
+
+            <!-- DECORACIÓN AGAVE -->
 
             <div class="agave-decorativo">
 
@@ -131,30 +176,39 @@
         </aside>
 
 
-        <!-- CONTENIDO PRINCIPAL -->
+        <!-- =====================================
+             CONTENIDO PRINCIPAL
+        ====================================== -->
+
         <div class="contenido-admin">
 
+
             <!-- BARRA SUPERIOR -->
+
             <header class="barra-superior">
 
                 <button
                     type="button"
                     class="boton-menu"
                     id="botonMenu"
-                    aria-label="Abrir menú"
-                >
+                    aria-label="Abrir menú">
+
                     ☰
+
                 </button>
 
+
                 <div class="decoracion-superior"></div>
+
+
+                <!-- PERFIL DEL USUARIO -->
 
                 <div class="perfil-contenedor">
 
                     <button
                         type="button"
                         class="perfil-boton"
-                        id="perfilBoton"
-                    >
+                        id="perfilBoton">
 
                         <span class="perfil-icono">👤</span>
 
@@ -166,6 +220,7 @@
 
                     </button>
 
+
                     <div class="perfil-menu" id="perfilMenu">
 
                         <div class="perfil-informacion">
@@ -176,7 +231,11 @@
 
                         </div>
 
-                        <a href="#">Mi perfil</a>
+
+                        <a href="#">
+                            Mi perfil
+                        </a>
+
 
                         <a href="{{ url_for('login.cerrar_sesion') }}">
                             Cerrar sesión
@@ -189,7 +248,10 @@
             </header>
 
 
-            <!-- ÁREA DE TRABAJO -->
+            <!-- =================================
+                 ÁREA DE TRABAJO
+            ================================== -->
+
             <main class="contenido-principal">
 
                 {% block contenido %}
@@ -200,14 +262,21 @@
 
 
             <!-- DECORACIÓN INFERIOR -->
+
             <footer class="decoracion-inferior"></footer>
+
 
         </div>
 
     </div>
 
 
+    <!-- JAVASCRIPT GENERAL -->
+
     <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+
+
+    <!-- JAVASCRIPT DE CADA PÁGINA -->
 
     {% block scripts %}{% endblock %}
 
