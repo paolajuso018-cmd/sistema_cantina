@@ -753,7 +753,7 @@ def reservaciones_administrador():
 # API: CONSULTAR RESERVACIONES
 # ==========================================
 
-@administrativo_bp.route("/admin/api/rzeservaciones")
+@administrativo_bp.route("/admin/api/reservaciones")
 def api_reservaciones_administrador():
 
     if "id_usuario" not in session:
