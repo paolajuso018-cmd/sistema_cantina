@@ -55,8 +55,7 @@ MENUS_ROLES = {
     ],
 
     "Bartender": [
-        {"nombre": "Pedidos", "icono": "bi-cup-straw", "url": "/bartender/"},
-        {"nombre": "Recetas", "icono": "bi-journal-text", "url": "/recetas/"}
+        {"nombre": "Pedidos", "icono": "bi-cup-straw", "url": "/bartender/"}
     ],
 
     "Recepcionista": [

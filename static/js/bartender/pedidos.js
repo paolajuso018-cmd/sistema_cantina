@@ -988,7 +988,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 "exito"
             );
 
-            cerrarModal();
+            cerrarModalForzado();
 
             await cargarPedidos();
 
