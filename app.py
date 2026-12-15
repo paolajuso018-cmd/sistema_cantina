@@ -25,6 +25,7 @@ from routes.proveedores import proveedores_bp
 from routes.compras_gerente import compras_gerente_bp
 from routes.gmail_auth import gmail_auth_bp
 from routes.mesero import mesero_bp
+from routes.bartender import bartender_bp
 
 
 # ==========================================
@@ -44,7 +45,7 @@ app.register_blueprint(proveedores_bp)
 app.register_blueprint(compras_gerente_bp)
 app.register_blueprint(gmail_auth_bp)
 app.register_blueprint(mesero_bp)
-
+app.register_blueprint(bartender_bp)
 
 
 

@@ -1,0 +1,632 @@
+
+{% extends "base_admin.html" %}
+
+{% block titulo %}Pedidos | Bartender - La Cantina{% endblock %}
+
+
+{% block estilos %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/bartender/pedidos.css') }}">
+
+{% endblock %}
+
+
+{% block contenido %}
+
+<div class="bartender-container">
+
+    <!-- ======================================
+         ENCABEZADO
+    ======================================= -->
+
+    <section class="bartender-header">
+
+        <div class="bartender-header-icon">
+            <i class="bi bi-cup-straw"></i>
+        </div>
+
+        <div class="bartender-header-info">
+
+            <h1>Pedidos</h1>
+
+            <p>
+                Gestiona la preparación de bebidas por mesa.
+            </p>
+
+        </div>
+
+        <div class="bartender-header-actions">
+
+            <button
+                type="button"
+                class="btn-actualizar"
+                id="btnActualizarPedidos">
+
+                <i class="bi bi-arrow-clockwise"></i>
+                Actualizar
+
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- ======================================
+         INDICADORES
+    ======================================= -->
+
+    <section class="resumen-pedidos">
+
+        <!-- PENDIENTES -->
+
+        <article class="resumen-card resumen-pendientes">
+
+            <div class="resumen-icono">
+                <i class="bi bi-clipboard2-check"></i>
+            </div>
+
+            <div class="resumen-info">
+
+                <h3>Pendientes</h3>
+
+                <span id="contadorPendientes">0</span>
+
+            </div>
+
+        </article>
+
+
+        <!-- EN PREPARACIÓN -->
+
+        <article class="resumen-card resumen-preparacion">
+
+            <div class="resumen-icono">
+                <i class="bi bi-cup-hot"></i>
+            </div>
+
+            <div class="resumen-info">
+
+                <h3>En preparación</h3>
+
+                <span id="contadorPreparacion">0</span>
+
+            </div>
+
+        </article>
+
+
+        <!-- PREPARADAS -->
+
+        <article class="resumen-card resumen-preparadas">
+
+            <div class="resumen-icono">
+                <i class="bi bi-cup-straw"></i>
+            </div>
+
+            <div class="resumen-info">
+
+                <h3>Preparadas</h3>
+
+                <span id="contadorPreparadas">0</span>
+
+            </div>
+
+        </article>
+
+
+        <!-- ENTREGADAS -->
+
+        <article class="resumen-card resumen-entregadas">
+
+            <div class="resumen-icono">
+                <i class="bi bi-check-circle"></i>
+            </div>
+
+            <div class="resumen-info">
+
+                <h3>Entregadas</h3>
+
+                <span id="contadorEntregadas">0</span>
+
+            </div>
+
+        </article>
+
+    </section>
+
+
+    <!-- ======================================
+         TABLERO DE PEDIDOS
+    ======================================= -->
+
+    <section class="tablero-pedidos">
+
+
+        <!-- ==================================
+             PENDIENTES
+        =================================== -->
+
+        <div class="columna-pedidos columna-pendientes">
+
+            <div class="columna-header">
+
+                <div class="columna-titulo">
+
+                    <i class="bi bi-clipboard2-check"></i>
+
+                    <h2>Pendientes</h2>
+
+                </div>
+
+                <span
+                    class="columna-contador"
+                    id="totalPendientes">
+
+                    0
+
+                </span>
+
+            </div>
+
+            <p class="columna-descripcion">
+                Pedidos nuevos por preparar.
+            </p>
+
+            <div
+                class="lista-pedidos"
+                id="listaPendientes">
+
+                <div class="estado-vacio">
+
+                    <i class="bi bi-inbox"></i>
+
+                    <p>
+                        No hay pedidos pendientes.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ==================================
+             EN PREPARACIÓN
+        =================================== -->
+
+        <div class="columna-pedidos columna-en-preparacion">
+
+            <div class="columna-header">
+
+                <div class="columna-titulo">
+
+                    <i class="bi bi-cup-hot"></i>
+
+                    <h2>En preparación</h2>
+
+                </div>
+
+                <span
+                    class="columna-contador"
+                    id="totalPreparacion">
+
+                    0
+
+                </span>
+
+            </div>
+
+            <p class="columna-descripcion">
+                Bebidas que se están elaborando.
+            </p>
+
+            <div
+                class="lista-pedidos"
+                id="listaPreparacion">
+
+                <div class="estado-vacio">
+
+                    <i class="bi bi-cup-hot"></i>
+
+                    <p>
+                        No hay bebidas en preparación.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ==================================
+             PREPARADAS
+        =================================== -->
+
+        <div class="columna-pedidos columna-preparadas">
+
+            <div class="columna-header">
+
+                <div class="columna-titulo">
+
+                    <i class="bi bi-check-circle"></i>
+
+                    <h2>Preparadas</h2>
+
+                </div>
+
+                <span
+                    class="columna-contador"
+                    id="totalPreparadas">
+
+                    0
+
+                </span>
+
+            </div>
+
+            <p class="columna-descripcion">
+                Bebidas listas para entregar al mesero.
+            </p>
+
+            <div
+                class="lista-pedidos"
+                id="listaPreparadas">
+
+                <div class="estado-vacio">
+
+                    <i class="bi bi-check2-circle"></i>
+
+                    <p>
+                        No hay bebidas preparadas.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ==================================
+             ENTREGADAS
+        =================================== -->
+
+        <div class="columna-pedidos columna-entregadas">
+
+            <div class="columna-header">
+
+                <div class="columna-titulo">
+
+                    <i class="bi bi-check2-all"></i>
+
+                    <h2>Entregadas</h2>
+
+                </div>
+
+                <span
+                    class="columna-contador"
+                    id="totalEntregadas">
+
+                    0
+
+                </span>
+
+            </div>
+
+            <p class="columna-descripcion">
+                Bebidas entregadas al mesero.
+            </p>
+
+            <div
+                class="lista-pedidos"
+                id="listaEntregadas">
+
+                <div class="estado-vacio">
+
+                    <i class="bi bi-check-circle"></i>
+
+                    <p>
+                        Todavía no hay bebidas entregadas.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+    </section>
+
+</div>
+
+
+<!-- ==========================================
+     MODAL DETALLE DE RECETA
+=========================================== -->
+
+<div
+    class="modal-receta"
+    id="modalReceta"
+    aria-hidden="true">
+
+    <div class="modal-receta-contenido">
+
+
+        <!-- ENCABEZADO DEL MODAL -->
+
+        <div class="modal-receta-header">
+
+            <div class="modal-receta-titulo">
+
+                <i class="bi bi-book-half"></i>
+
+                <h2>Detalle de Receta</h2>
+
+            </div>
+
+            <button
+                type="button"
+                class="btn-cerrar-modal"
+                id="btnCerrarReceta"
+                aria-label="Cerrar ventana">
+
+                <i class="bi bi-x-lg"></i>
+
+            </button>
+
+        </div>
+
+
+        <!-- CUERPO DEL MODAL -->
+
+        <div class="modal-receta-body">
+
+
+            <!-- INFORMACIÓN DEL PRODUCTO -->
+
+            <div class="receta-columna-producto">
+
+                <div class="receta-imagen-container">
+
+                    <img
+                        src=""
+                        alt="Imagen de la bebida"
+                        id="recetaImagen"
+                        class="receta-imagen"
+                        hidden>
+
+                    <div
+                        class="receta-imagen-placeholder"
+                        id="recetaImagenPlaceholder">
+
+                        <i class="bi bi-cup-straw"></i>
+
+                    </div>
+
+                    <div class="receta-nombre-producto">
+
+                        <h3 id="recetaNombreProducto">
+                            Nombre de la bebida
+                        </h3>
+
+                    </div>
+
+                </div>
+
+
+                <!-- DATOS DEL PEDIDO -->
+
+                <div class="receta-datos-pedido">
+
+
+                    <div class="dato-pedido">
+
+                        <i class="bi bi-geo-alt"></i>
+
+                        <div>
+
+                            <strong>Ubicación</strong>
+
+                            <span id="recetaMesa">
+                                -
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="dato-pedido">
+
+                        <i class="bi bi-receipt"></i>
+
+                        <div>
+
+                            <strong>Pedido</strong>
+
+                            <span id="recetaFolio">
+                                -
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="dato-pedido">
+
+                        <i class="bi bi-cup"></i>
+
+                        <div>
+
+                            <strong>Cantidad</strong>
+
+                            <span id="recetaCantidad">
+                                0
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="dato-pedido">
+
+                        <i class="bi bi-clock"></i>
+
+                        <div>
+
+                            <strong>Hora</strong>
+
+                            <span id="recetaHora">
+                                -
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+            </div>
+
+
+            <!-- INFORMACIÓN DE LA RECETA -->
+
+            <div class="receta-columna-detalles">
+
+
+                <!-- INGREDIENTES -->
+
+                <section class="receta-seccion">
+
+                    <div class="receta-seccion-header">
+
+                        <i class="bi bi-gift"></i>
+
+                        <h3>
+                            Cantidades
+                            <small>(por 1 bebida)</small>
+                        </h3>
+
+                    </div>
+
+
+                    <div
+                        class="lista-ingredientes"
+                        id="listaIngredientes">
+
+                        <div class="receta-cargando">
+
+                            <i class="bi bi-arrow-repeat"></i>
+
+                            Cargando ingredientes...
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+                <!-- INSTRUCCIONES -->
+
+                <section class="receta-seccion">
+
+                    <div class="receta-seccion-header">
+
+                        <i class="bi bi-journal-text"></i>
+
+                        <h3>
+                            Instrucciones de Preparación
+                        </h3>
+
+                    </div>
+
+
+                    <div
+                        class="receta-instrucciones"
+                        id="recetaInstrucciones">
+
+                        <p>
+                            Las instrucciones aparecerán aquí.
+                        </p>
+
+                    </div>
+
+                </section>
+
+
+            </div>
+
+        </div>
+
+
+        <!-- PIE DEL MODAL -->
+
+        <div class="modal-receta-footer">
+
+
+            <button
+                type="button"
+                class="btn-volver-pedido"
+                id="btnVolverPedido">
+
+                <i class="bi bi-arrow-left"></i>
+
+                Volver al Pedido
+
+            </button>
+
+
+            <button
+                type="button"
+                class="btn-accion-receta"
+                id="btnAccionReceta">
+
+                <i class="bi bi-cup-straw"></i>
+
+                <span id="textoAccionReceta">
+                    Marcar como En Preparación
+                </span>
+
+            </button>
+
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ==========================================
+     NOTIFICACIONES
+=========================================== -->
+
+<div
+    class="notificacion-bartender"
+    id="notificacionBartender"
+    role="status"
+    aria-live="polite">
+
+</div>
+
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script
+    src="{{ url_for('static', filename='js/bartender/pedidos.js') }}"
+    defer>
+</script>
+
+{% endblock %}

@@ -1,0 +1,1269 @@
+
+/* =========================================================
+   LA CANTINA - MODULO BARTENDER
+   Diseño de pedidos y preparación de bebidas
+========================================================= */
+
+/* =========================================================
+   VARIABLES
+========================================================= */
+
+:root {
+    --bartender-vino: #850d16;
+    --bartender-vino-oscuro: #57070d;
+    --bartender-vino-claro: #a51b25;
+
+    --bartender-dorado: #d4a017;
+    --bartender-dorado-oscuro: #a87908;
+
+    --bartender-crema: #fff8ed;
+    --bartender-crema-oscuro: #f6e8d4;
+
+    --bartender-texto: #4b1717;
+    --bartender-texto-secundario: #805d51;
+
+    --bartender-verde: #187b25;
+    --bartender-verde-claro: #e5f4df;
+
+    --bartender-rojo-claro: #fce5e2;
+    --bartender-amarillo-claro: #fff0d5;
+    --bartender-morado-claro: #f1e6f4;
+
+    --bartender-borde: #e6d2c1;
+
+    --bartender-sombra:
+        0 4px 14px rgba(80, 20, 15, 0.09);
+}
+
+
+/* =========================================================
+   CONTENEDOR PRINCIPAL
+========================================================= */
+
+.bartender-container {
+    width: 100%;
+    min-width: 0;
+    padding: 18px 20px 25px;
+    color: var(--bartender-texto);
+    font-family: Georgia, "Times New Roman", serif;
+    box-sizing: border-box;
+}
+
+.bartender-container * {
+    box-sizing: border-box;
+}
+
+
+/* =========================================================
+   ENCABEZADO
+========================================================= */
+
+.bartender-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 22px;
+    min-height: 68px;
+}
+
+.bartender-header-icon {
+    width: 85px;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--bartender-vino);
+    font-size: 55px;
+    flex-shrink: 0;
+}
+
+.bartender-header-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.bartender-header-info h1 {
+    color: var(--bartender-vino);
+    font-size: 35px;
+    font-weight: bold;
+    margin: 0 0 3px;
+}
+
+.bartender-header-info p {
+    margin: 0;
+    color: var(--bartender-texto-secundario);
+    font-size: 16px;
+}
+
+.bartender-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-actualizar {
+    border: 1px solid var(--bartender-vino);
+    background: white;
+    color: var(--bartender-vino);
+    padding: 11px 17px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.btn-actualizar:hover {
+    background: var(--bartender-vino);
+    color: white;
+}
+
+.btn-actualizar i {
+    margin-right: 5px;
+}
+
+
+/* =========================================================
+   INDICADORES SUPERIORES
+========================================================= */
+
+.resumen-pedidos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.resumen-card {
+    min-height: 90px;
+    padding: 13px 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    border-radius: 15px;
+    border: 1px solid transparent;
+    box-shadow: var(--bartender-sombra);
+}
+
+.resumen-icono {
+    font-size: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.resumen-info {
+    text-align: center;
+}
+
+.resumen-info h3 {
+    font-size: 19px;
+    margin: 0 0 3px;
+    font-weight: bold;
+}
+
+.resumen-info span {
+    font-size: 31px;
+    font-weight: bold;
+    line-height: 1;
+}
+
+/* Pendientes */
+
+.resumen-pendientes {
+    background: var(--bartender-rojo-claro);
+    border-color: #f3d0cb;
+    color: #87141c;
+}
+
+/* En preparación */
+
+.resumen-preparacion {
+    background: var(--bartender-amarillo-claro);
+    border-color: #f1dfb8;
+    color: #93600a;
+}
+
+/* Preparadas */
+
+.resumen-preparadas {
+    background: var(--bartender-verde-claro);
+    border-color: #d0e9c7;
+    color: #176b25;
+}
+
+/* Entregadas */
+
+.resumen-entregadas {
+    background: var(--bartender-morado-claro);
+    border-color: #e6d4eb;
+    color: #642b61;
+}
+
+
+/* =========================================================
+   TABLERO DE PEDIDOS
+========================================================= */
+
+.tablero-pedidos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 13px;
+    align-items: stretch;
+}
+
+.columna-pedidos {
+    min-width: 0;
+    min-height: 560px;
+    height: 65vh;
+    max-height: 850px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fffaf3;
+    border: 1px solid var(--bartender-borde);
+    border-radius: 17px;
+    padding: 9px;
+    box-shadow: 0 3px 10px rgba(70, 20, 10, 0.04);
+}
+
+
+/* =========================================================
+   ENCABEZADOS DE COLUMNAS
+========================================================= */
+
+.columna-header {
+    min-height: 54px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: white;
+    gap: 6px;
+}
+
+.columna-titulo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.columna-titulo i {
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+.columna-titulo h2 {
+    font-size: 19px;
+    margin: 0;
+    font-weight: bold;
+}
+
+.columna-contador {
+    font-size: 16px;
+    font-weight: bold;
+    min-width: 25px;
+    text-align: center;
+}
+
+/* Encabezado pendiente */
+
+.columna-pendientes .columna-header {
+    background: linear-gradient(
+        135deg,
+        #a9141d,
+        #780910
+    );
+}
+
+/* Encabezado preparación */
+
+.columna-en-preparacion .columna-header {
+    background: linear-gradient(
+        135deg,
+        #d69b0b,
+        #a96d00
+    );
+}
+
+/* Encabezado preparadas */
+
+.columna-preparadas .columna-header {
+    background: linear-gradient(
+        135deg,
+        #218b25,
+        #086514
+    );
+}
+
+/* Encabezado entregadas */
+
+.columna-entregadas .columna-header {
+    background: linear-gradient(
+        135deg,
+        #70266b,
+        #481446
+    );
+}
+
+.columna-descripcion {
+    font-size: 13px;
+    margin: 10px 5px;
+    color: var(--bartender-texto-secundario);
+    min-height: 32px;
+}
+
+
+/* =========================================================
+   LISTAS DE PEDIDOS
+========================================================= */
+
+.lista-pedidos {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 2px 3px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.lista-pedidos::-webkit-scrollbar {
+    width: 7px;
+}
+
+.lista-pedidos::-webkit-scrollbar-track {
+    background: #f4e9dc;
+    border-radius: 10px;
+}
+
+.lista-pedidos::-webkit-scrollbar-thumb {
+    background: #c6a58a;
+    border-radius: 10px;
+}
+
+.lista-pedidos::-webkit-scrollbar-thumb:hover {
+    background: var(--bartender-vino);
+}
+
+
+/* =========================================================
+   TARJETAS DE PEDIDOS
+========================================================= */
+
+.pedido-card {
+    width: 100%;
+    min-width: 0;
+    background: linear-gradient(
+        135deg,
+        #fffdf9,
+        #fff4e7
+    );
+    border: 1px solid #dfc8b6;
+    border-left: 5px solid var(--bartender-vino);
+    border-radius: 13px;
+    padding: 11px;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        border-color 0.2s ease;
+    font-family: inherit;
+    color: var(--bartender-texto);
+}
+
+.pedido-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 13px rgba(80, 20, 15, 0.12);
+    border-color: var(--bartender-dorado);
+}
+
+.pedido-card:focus-visible {
+    outline: 3px solid var(--bartender-dorado);
+    outline-offset: 2px;
+}
+
+/* Colores según estado */
+
+.columna-pendientes .pedido-card {
+    border-left-color: #d62d23;
+}
+
+.columna-en-preparacion .pedido-card {
+    border-left-color: #d99a08;
+}
+
+.columna-preparadas .pedido-card {
+    border-left-color: #39942d;
+}
+
+.columna-entregadas .pedido-card {
+    border-left-color: #268c36;
+    background: #f0f8e9;
+    border-color: #cbdcba;
+}
+
+
+/* =========================================================
+   INFORMACIÓN SUPERIOR DE TARJETA
+========================================================= */
+
+.pedido-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 9px;
+}
+
+.pedido-card-ubicacion {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.pedido-card-ubicacion i {
+    font-size: 23px;
+    color: var(--bartender-vino);
+    flex-shrink: 0;
+}
+
+.pedido-card-ubicacion div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.pedido-card-ubicacion strong {
+    font-size: 17px;
+    color: var(--bartender-vino);
+    overflow-wrap: anywhere;
+}
+
+.pedido-card-ubicacion small {
+    font-size: 12px;
+    color: #69483c;
+}
+
+.pedido-card-hora {
+    background: #fff0d1;
+    color: #6c4610;
+    padding: 5px 7px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: bold;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.pedido-card-hora i {
+    margin-right: 3px;
+}
+
+
+/* =========================================================
+   PRODUCTO DE LA TARJETA
+========================================================= */
+
+.pedido-card-producto {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pedido-card-imagen {
+    width: 65px;
+    height: 57px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 9px;
+    background: #f0e0cd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pedido-card-imagen img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pedido-card-imagen i {
+    font-size: 29px;
+    color: var(--bartender-vino);
+}
+
+.pedido-card-producto-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.pedido-card-producto-info strong {
+    display: block;
+    font-size: 15px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.pedido-card-producto-info small {
+    color: var(--bartender-texto-secundario);
+    font-size: 11px;
+}
+
+.pedido-card-cantidad {
+    min-width: 43px;
+    text-align: center;
+    padding: 6px 8px;
+    background: #ffebbd;
+    color: #6b4700;
+    border-radius: 9px;
+    font-size: 16px;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+
+/* =========================================================
+   TARJETAS ENTREGADAS
+========================================================= */
+
+.columna-entregadas .pedido-card {
+    padding: 10px;
+}
+
+.columna-entregadas .pedido-card-producto {
+    display: none;
+}
+
+.columna-entregadas .pedido-card-header {
+    margin-bottom: 0;
+}
+
+.columna-entregadas .pedido-card-ubicacion i {
+    color: #176e29;
+}
+
+.pedido-entregado-icono {
+    color: #16852c;
+    font-size: 23px;
+}
+
+
+/* =========================================================
+   ESTADOS VACÍOS Y CARGA
+========================================================= */
+
+.estado-vacio {
+    min-height: 170px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #a58b7a;
+    text-align: center;
+    padding: 15px;
+}
+
+.estado-vacio i {
+    font-size: 36px;
+    margin-bottom: 8px;
+}
+
+.estado-vacio p {
+    font-size: 13px;
+    margin: 0;
+}
+
+.receta-cargando {
+    padding: 20px;
+    text-align: center;
+    color: #9b806d;
+    font-size: 14px;
+}
+
+.receta-cargando i {
+    margin-right: 5px;
+}
+
+
+/* =========================================================
+   MODAL DETALLE DE RECETA
+========================================================= */
+
+.modal-receta {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(20, 0, 0, 0.68);
+    backdrop-filter: blur(3px);
+}
+
+.modal-receta.activo {
+    display: flex;
+}
+
+.modal-receta-contenido {
+    width: min(1100px, 96vw);
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fffaf2;
+    border: 3px solid #fff0d7;
+    border-radius: 23px;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.35);
+    animation: aparecerModalBartender 0.25s ease;
+}
+
+@keyframes aparecerModalBartender {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+
+/* =========================================================
+   ENCABEZADO DEL MODAL
+========================================================= */
+
+.modal-receta-header {
+    min-height: 80px;
+    padding: 15px 25px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(
+        120deg,
+        #a3141c,
+        #65070d
+    );
+    color: white;
+}
+
+.modal-receta-titulo {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+}
+
+.modal-receta-titulo i {
+    font-size: 36px;
+}
+
+.modal-receta-titulo h2 {
+    margin: 0;
+    font-size: 29px;
+    font-weight: bold;
+}
+
+.btn-cerrar-modal {
+    border: none;
+    background: transparent;
+    color: white;
+    font-size: 29px;
+    cursor: pointer;
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    transition: 0.2s ease;
+}
+
+.btn-cerrar-modal:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+
+/* =========================================================
+   CUERPO DEL MODAL
+========================================================= */
+
+.modal-receta-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 23px 25px;
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 24px;
+}
+
+
+/* =========================================================
+   COLUMNA DEL PRODUCTO
+========================================================= */
+
+.receta-columna-producto {
+    min-width: 0;
+}
+
+.receta-imagen-container {
+    position: relative;
+    height: 295px;
+    border: 2px solid #e8d3bc;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #f1e3d2;
+}
+
+.receta-imagen {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.receta-imagen-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9b6046;
+    font-size: 85px;
+}
+
+.receta-nombre-producto {
+    position: absolute;
+    bottom: 0;
+    left: 8%;
+    right: 8%;
+    padding: 13px 10px;
+    background: linear-gradient(
+        120deg,
+        #a3131c,
+        #65070d
+    );
+    color: white;
+    border: 3px solid #d4a52c;
+    border-radius: 13px 13px 0 0;
+    text-align: center;
+}
+
+.receta-nombre-producto h3 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   DATOS DEL PEDIDO
+========================================================= */
+
+.receta-datos-pedido {
+    margin-top: 20px;
+    padding: 16px;
+    display: grid;
+    gap: 16px;
+    background: #fff0df;
+    border: 1px solid #edd7c1;
+    border-radius: 14px;
+}
+
+.dato-pedido {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.dato-pedido > i {
+    color: var(--bartender-vino);
+    font-size: 23px;
+    width: 30px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.dato-pedido div {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.dato-pedido strong {
+    color: var(--bartender-vino);
+    font-size: 16px;
+}
+
+.dato-pedido span {
+    color: #4e352b;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   COLUMNA DE RECETA
+========================================================= */
+
+.receta-columna-detalles {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+
+.receta-seccion {
+    border: 1px solid #e6d4bf;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fffdf9;
+}
+
+.receta-seccion-header {
+    min-height: 49px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #f8e7cb;
+    color: var(--bartender-vino);
+}
+
+.receta-seccion-header i {
+    font-size: 25px;
+}
+
+.receta-seccion-header h3 {
+    font-size: 20px;
+    margin: 0;
+    font-weight: bold;
+}
+
+.receta-seccion-header small {
+    font-size: 14px;
+    font-weight: normal;
+}
+
+
+/* =========================================================
+   INGREDIENTES
+========================================================= */
+
+.lista-ingredientes {
+    display: flex;
+    flex-direction: column;
+}
+
+.ingrediente-fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 15px;
+    min-height: 40px;
+    border-bottom: 1px solid #eddfcf;
+}
+
+.ingrediente-fila:nth-child(even) {
+    background: #fcf2e6;
+}
+
+.ingrediente-fila:last-child {
+    border-bottom: none;
+}
+
+.ingrediente-nombre {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    min-width: 0;
+}
+
+.ingrediente-nombre i {
+    color: var(--bartender-vino);
+    font-size: 10px;
+    flex-shrink: 0;
+}
+
+.ingrediente-cantidad {
+    font-size: 15px;
+    font-weight: bold;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+
+/* =========================================================
+   INSTRUCCIONES
+========================================================= */
+
+.receta-instrucciones {
+    padding: 12px 15px;
+    color: #4b332b;
+    font-size: 14px;
+    line-height: 1.65;
+    white-space: pre-line;
+}
+
+.receta-instrucciones p {
+    margin: 0;
+}
+
+.receta-paso {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 8px 0;
+    border-bottom: 1px solid #eddfcf;
+}
+
+.receta-paso:last-child {
+    border-bottom: none;
+}
+
+.receta-paso-numero {
+    width: 27px;
+    height: 27px;
+    min-width: 27px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--bartender-vino);
+    color: white;
+    font-weight: bold;
+}
+
+
+/* =========================================================
+   PIE DEL MODAL
+========================================================= */
+
+.modal-receta-footer {
+    padding: 17px 25px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    border-top: 1px solid #ead7c4;
+    background: #fffaf2;
+}
+
+.btn-volver-pedido,
+.btn-accion-receta {
+    min-height: 53px;
+    padding: 11px 20px;
+    border-radius: 11px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.btn-volver-pedido {
+    flex: 1;
+    max-width: 340px;
+    border: 2px solid var(--bartender-vino);
+    background: transparent;
+    color: var(--bartender-vino);
+}
+
+.btn-volver-pedido:hover {
+    background: #f9e8e5;
+}
+
+.btn-accion-receta {
+    flex: 1;
+    max-width: 440px;
+    border: none;
+    background: linear-gradient(
+        120deg,
+        #a7131d,
+        #69070e
+    );
+    color: white;
+}
+
+.btn-accion-receta:hover {
+    background: var(--bartender-vino-oscuro);
+    transform: translateY(-1px);
+}
+
+.btn-accion-receta i,
+.btn-volver-pedido i {
+    margin-right: 7px;
+}
+
+.btn-accion-receta:disabled,
+.btn-volver-pedido:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+
+/* =========================================================
+   NOTIFICACIONES
+========================================================= */
+
+.notificacion-bartender {
+    position: fixed;
+    z-index: 10001;
+    right: 22px;
+    bottom: 22px;
+    max-width: 370px;
+    padding: 15px 20px;
+    border-left: 5px solid var(--bartender-dorado);
+    border-radius: 9px;
+    background: #fffaf2;
+    color: var(--bartender-texto);
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.18);
+    font-size: 14px;
+    font-weight: bold;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: 0.25s ease;
+}
+
+.notificacion-bartender.mostrar {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.notificacion-bartender.exito {
+    border-left-color: #23843b;
+}
+
+.notificacion-bartender.error {
+    border-left-color: #c52b31;
+}
+
+
+/* =========================================================
+   RESPONSIVE - TABLET
+========================================================= */
+
+@media (max-width: 1200px) {
+
+    .tablero-pedidos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .columna-pedidos {
+        height: 550px;
+    }
+
+    .resumen-pedidos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+
+/* =========================================================
+   RESPONSIVE - TABLET PEQUEÑA
+========================================================= */
+
+@media (max-width: 850px) {
+
+    .modal-receta-body {
+        grid-template-columns: 1fr;
+    }
+
+    .receta-columna-producto {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 15px;
+        align-items: stretch;
+    }
+
+    .receta-imagen-container {
+        height: 250px;
+    }
+
+    .receta-datos-pedido {
+        margin-top: 0;
+        align-content: center;
+    }
+
+}
+
+
+/* =========================================================
+   RESPONSIVE - CELULAR
+========================================================= */
+
+@media (max-width: 600px) {
+
+    .bartender-container {
+        padding: 12px 9px;
+    }
+
+    .bartender-header {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .bartender-header-icon {
+        width: 48px;
+        height: 50px;
+        font-size: 39px;
+    }
+
+    .bartender-header-info h1 {
+        font-size: 26px;
+    }
+
+    .bartender-header-info p {
+        font-size: 12px;
+    }
+
+    .bartender-header-actions {
+        width: 100%;
+    }
+
+    .btn-actualizar {
+        width: 100%;
+    }
+
+    .resumen-pedidos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .resumen-card {
+        min-height: 75px;
+        padding: 9px;
+        gap: 8px;
+    }
+
+    .resumen-icono {
+        font-size: 29px;
+    }
+
+    .resumen-info h3 {
+        font-size: 13px;
+    }
+
+    .resumen-info span {
+        font-size: 24px;
+    }
+
+    .tablero-pedidos {
+        grid-template-columns: 1fr;
+    }
+
+    .columna-pedidos {
+        height: 430px;
+        min-height: 350px;
+    }
+
+    .columna-titulo h2 {
+        font-size: 17px;
+    }
+
+    .modal-receta {
+        padding: 7px;
+    }
+
+    .modal-receta-contenido {
+        width: 100%;
+        max-height: 96vh;
+        border-radius: 15px;
+    }
+
+    .modal-receta-header {
+        min-height: 62px;
+        padding: 10px 13px;
+    }
+
+    .modal-receta-titulo {
+        gap: 9px;
+    }
+
+    .modal-receta-titulo i {
+        font-size: 26px;
+    }
+
+    .modal-receta-titulo h2 {
+        font-size: 21px;
+    }
+
+    .modal-receta-body {
+        padding: 12px;
+        gap: 13px;
+    }
+
+    .receta-columna-producto {
+        grid-template-columns: 1fr;
+    }
+
+    .receta-imagen-container {
+        height: 220px;
+    }
+
+    .receta-nombre-producto h3 {
+        font-size: 19px;
+    }
+
+    .receta-datos-pedido {
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .receta-seccion-header h3 {
+        font-size: 16px;
+    }
+
+    .ingrediente-fila {
+        padding: 9px;
+    }
+
+    .ingrediente-nombre,
+    .ingrediente-cantidad {
+        font-size: 13px;
+    }
+
+    .modal-receta-footer {
+        padding: 11px;
+        flex-direction: column-reverse;
+    }
+
+    .btn-volver-pedido,
+    .btn-accion-receta {
+        width: 100%;
+        max-width: none;
+        font-size: 14px;
+    }
+
+}
+
+
+/* =========================================================
+   ACCESIBILIDAD
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .bartender-container *,
+    .modal-receta-contenido,
+    .notificacion-bartender {
+        animation: none !important;
+        transition: none !important;
+    }
+
+}
