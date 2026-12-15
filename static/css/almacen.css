@@ -810,3 +810,47 @@
 .notificacion-almacen.error {
     border-left-color: #D71920;
 }
+
+/* ==========================================
+   BOTÓN EXPORTAR EXCEL
+========================================== */
+
+.btn-exportar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 10px 17px;
+
+    background: #fff8ec;
+    color: #760d1b;
+
+    border: 1px solid #c9a66b;
+    border-radius: 12px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+
+    text-decoration: none;
+    cursor: pointer;
+
+    transition: all 0.25s ease;
+}
+
+.btn-exportar i {
+    font-size: 15px;
+}
+
+.btn-exportar:hover {
+    background: #760d1b;
+    color: #ffffff;
+    border-color: #760d1b;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(118, 13, 27, 0.18);
+}
+
+.btn-exportar:active {
+    transform: scale(0.97);
+}
